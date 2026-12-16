@@ -1,11 +1,13 @@
-/* Service worker do Zendex Editor — cache simples, sem dependências. */
-const CACHE = 'zendex-editor-v0.2.0';
+/* Service worker do ZendeX Editor — cache simples, sem dependências. */
+const CACHE = 'zendex-editor-v0.3.0';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/maskable.svg',
+  './brand/logo-zendex-dark.svg',
+  './brand/logo-zendex-light.svg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -32,6 +34,23 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  // Fontes do Google Fonts: cache em runtime, para o visual se manter offline.
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok || response.type === 'opaque') {
+              const copy = response.clone();
+              caches.open(CACHE).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          }),
+      ),
+    );
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   // Navegação: network-first, com o app shell em cache como reserva offline.

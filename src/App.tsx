@@ -1,6 +1,5 @@
 import { useState, useCallback, useEffect, useRef, type ChangeEvent } from 'react';
 import {
-  PenTool,
   Columns,
   Eye,
   Edit3,
@@ -115,7 +114,7 @@ function App() {
 
   const [viewMode, setViewMode] = useState<ViewMode>(persisted.viewMode ?? 'split');
   const [editorMode, setEditorMode] = useState<EditorMode>(persisted.editorMode ?? 'markdown');
-  const [darkMode, setDarkMode] = useState<boolean>(persisted.darkMode ?? false);
+  const [darkMode, setDarkMode] = useState<boolean>(persisted.darkMode ?? true);
   const [fileName, setFileName] = useState<string>(
     persisted.fileName ?? UNTITLED_MD,
   );
@@ -562,7 +561,7 @@ function App() {
       label: 'Ajuda',
       items: [
         { label: 'Atalhos de teclado', onSelect: () => setModal('shortcuts') },
-        { label: 'Sobre o Zendex', onSelect: () => setModal('about') },
+        { label: 'Sobre o ZendeX', onSelect: () => setModal('about') },
       ],
     },
   ];
@@ -577,7 +576,7 @@ function App() {
         : 0;
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div className="h-screen flex flex-col bg-gray-50 dark:bg-[#121218]">
       <input
         ref={fileInputRef}
         type="file"
@@ -589,17 +588,17 @@ function App() {
       />
 
       {/* Cabeçalho */}
-      <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700 shadow-sm print:hidden">
+      <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-white dark:bg-[#1a1a22] border-b border-gray-100 dark:border-[#2a2a36] shadow-sm print:hidden">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex items-center justify-center w-9 h-9 shrink-0 bg-gradient-to-br from-amber-500 to-yellow-700 rounded-xl shadow-lg shadow-amber-200 dark:shadow-amber-900/50">
-            <PenTool size={18} className="text-white" />
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}brand/${darkMode ? 'logo-zendex-dark.svg' : 'logo-zendex-light.svg'}`}
+            alt="ZendeX"
+            className="h-8 w-auto shrink-0"
+          />
           <div className="min-w-0">
-            <h1 className="text-lg font-bold leading-tight text-gray-800 dark:text-gray-100">
-              Zendex Editor
-            </h1>
+            <h1 className="sr-only">ZendeX Editor</h1>
             <p
-              className="truncate text-xs text-gray-400 dark:text-gray-500"
+              className="truncate text-xs text-gray-400 dark:text-[#8a8a9e]"
               title={fileName}
             >
               {isDirty ? '● ' : ''}
@@ -610,13 +609,13 @@ function App() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-700 rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-gray-100 dark:bg-[#23232e] rounded-xl p-1">
             <button
               onClick={() => setEditorMode('markdown')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 editorMode === 'markdown'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                  ? 'bg-gradient-to-br from-[#00c8e0] to-[#a855f7] text-[#0a0a0f] font-semibold shadow-sm'
+                  : 'text-gray-500 dark:text-[#8a8a9e] hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               <FileText size={14} />
@@ -626,8 +625,8 @@ function App() {
               onClick={() => setEditorMode('latex')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 editorMode === 'latex'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                  ? 'bg-gradient-to-br from-[#00c8e0] to-[#a855f7] text-[#0a0a0f] font-semibold shadow-sm'
+                  : 'text-gray-500 dark:text-[#8a8a9e] hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               <Sigma size={14} />
@@ -635,13 +634,13 @@ function App() {
             </button>
           </div>
 
-          <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-700 rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-gray-100 dark:bg-[#23232e] rounded-xl p-1">
             <button
               onClick={() => setViewMode('editor')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 viewMode === 'editor'
-                  ? 'bg-white dark:bg-gray-600 text-indigo-600 dark:text-indigo-300 shadow-sm'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                  ? 'bg-white dark:bg-[#2e2e3c] text-cyan-600 dark:text-cyan-300 shadow-sm'
+                  : 'text-gray-500 dark:text-[#8a8a9e] hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               <Edit3 size={14} />
@@ -651,8 +650,8 @@ function App() {
               onClick={() => setViewMode('split')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 viewMode === 'split'
-                  ? 'bg-white dark:bg-gray-600 text-indigo-600 dark:text-indigo-300 shadow-sm'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                  ? 'bg-white dark:bg-[#2e2e3c] text-cyan-600 dark:text-cyan-300 shadow-sm'
+                  : 'text-gray-500 dark:text-[#8a8a9e] hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               <Columns size={14} />
@@ -662,8 +661,8 @@ function App() {
               onClick={() => setViewMode('preview')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 viewMode === 'preview'
-                  ? 'bg-white dark:bg-gray-600 text-indigo-600 dark:text-indigo-300 shadow-sm'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                  ? 'bg-white dark:bg-[#2e2e3c] text-cyan-600 dark:text-cyan-300 shadow-sm'
+                  : 'text-gray-500 dark:text-[#8a8a9e] hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               <Eye size={14} />
@@ -686,10 +685,10 @@ function App() {
         </div>
       )}
 
-      <main className="flex-1 flex overflow-hidden bg-gray-50 dark:bg-gray-900">
+      <main className="flex-1 flex overflow-hidden bg-gray-50 dark:bg-[#121218]">
         {viewMode !== 'preview' && (
           <div
-            className={`flex-1 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 print:hidden ${viewMode === 'editor' ? 'w-full' : 'w-1/2'}`}
+            className={`flex-1 border-r border-gray-200 dark:border-[#2a2a36] bg-white dark:bg-[#1a1a22] print:hidden ${viewMode === 'editor' ? 'w-full' : 'w-1/2'}`}
           >
             {editorMode === 'markdown' ? (
               <Editor content={mdContent} onChange={setMdContent} />
@@ -701,7 +700,7 @@ function App() {
 
         {/* Preview sempre montado para a impressão sair mesmo no modo Editor */}
         <div
-          className={`flex-1 bg-white dark:bg-gray-800 print:block print:w-full ${
+          className={`flex-1 bg-white dark:bg-[#1a1a22] print:block print:w-full ${
             viewMode === 'editor'
               ? 'hidden'
               : viewMode === 'preview'
@@ -736,16 +735,16 @@ function App() {
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 print:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label={modal === 'shortcuts' ? 'Atalhos de teclado' : 'Sobre o Zendex'}
+          aria-label={modal === 'shortcuts' ? 'Atalhos de teclado' : 'Sobre o ZendeX'}
           onClick={() => setModal(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-2xl"
+            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#1a1a22] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-start justify-between">
-              <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100">
-                {modal === 'shortcuts' ? 'Atalhos de teclado' : 'Sobre o Zendex'}
+              <h2 className="text-lg font-bold text-gray-800 dark:text-[#e8e8f0]">
+                {modal === 'shortcuts' ? 'Atalhos de teclado' : 'Sobre o ZendeX'}
               </h2>
               <button
                 type="button"
@@ -757,7 +756,7 @@ function App() {
               </button>
             </div>
             {modal === 'shortcuts' ? (
-              <dl className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
+              <dl className="space-y-2 text-sm text-gray-600 dark:text-[#c9c9d6]">
                 {[
                   ['Ctrl+O', 'Abrir documento'],
                   ['Ctrl+S', 'Salvar'],
@@ -771,7 +770,7 @@ function App() {
                 ].map(([keys, desc]) => (
                   <div key={keys} className="flex items-center justify-between gap-4">
                     <dt>
-                      <kbd className="rounded bg-gray-100 dark:bg-gray-700 px-2 py-0.5 font-mono text-xs">
+                      <kbd className="rounded bg-gray-100 dark:bg-[#23232e] px-2 py-0.5 font-mono text-xs">
                         {keys}
                       </kbd>
                     </dt>
@@ -780,10 +779,10 @@ function App() {
                 ))}
               </dl>
             ) : (
-              <div className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
+              <div className="space-y-3 text-sm text-gray-600 dark:text-[#c9c9d6]">
                 <p>
-                  <strong className="text-gray-800 dark:text-gray-100">
-                    Zendex Editor
+                  <strong className="text-gray-800 dark:text-[#e8e8f0]">
+                    ZendeX Editor
                   </strong>{' '}
                   — editor de Markdown e LaTeX com preview em tempo real.
                 </p>

@@ -1,13 +1,13 @@
 {
-  "name": "Zendex Editor",
-  "short_name": "Zendex",
-  "description": "Editor de Markdown e LaTeX com preview em tempo real, instalável como aplicativo.",
+  "name": "ZendeX Editor",
+  "short_name": "ZendeX",
+  "description": "ZendeX Editor — editor de Markdown e LaTeX com preview em tempo real, instalável como aplicativo.",
   "lang": "pt-BR",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "theme_color": "#14100a",
-  "background_color": "#0f0d0a",
+  "theme_color": "#121218",
+  "background_color": "#0a0a0f",
   "icons": [
     {
       "src": "icons/icon.svg",
