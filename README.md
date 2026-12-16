@@ -1,4 +1,4 @@
-# Zendex Editor
+# ZendeX Editor
 
 Editor de **Markdown** e **LaTeX** com preview em tempo real, feito em
 React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
@@ -13,7 +13,7 @@ React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
   - *Editar*: Desfazer, Refazer, Recortar, Copiar, Colar, Selecionar tudo
     e Buscar...
   - *Exibir*: Editor / Dividido / Preview, Markdown / LaTeX e tema escuro.
-  - *Ajuda*: atalhos de teclado e sobre o Zendex.
+  - *Ajuda*: atalhos de teclado e sobre o ZendeX.
 - **Abrir e salvar de verdade**: aceita `.md`, `.markdown`, `.tex` e `.txt`
   (o modo troca sozinho conforme a extensão). Em navegadores com a
   File System Access API (Chrome/Edge), o arquivo aberto é salvo **no mesmo
@@ -67,28 +67,45 @@ npx vite preview
 
 1. Sirva o build de produção em HTTPS (ou `localhost`, que também é aceito).
 2. Abra no Chrome/Edge: use **Arquivo → Instalar aplicativo** dentro do
-   Zendex, ou o ícone de instalação na barra de endereços.
+   ZendeX, ou o ícone de instalação na barra de endereços.
 3. No Android, o Chrome oferece "Instalar app" / "Adicionar à tela inicial".
    No iPhone/iPad (Safari): Compartilhar → "Adicionar à Tela de Início".
 
-Depois de instalado, o Zendex abre em janela própria e funciona offline
+Depois de instalado, o ZendeX abre em janela própria e funciona offline
 (o documento continua salvo automaticamente no aparelho).
 
-## Ícones e arte
+## Identidade visual
 
-Os ícones atuais em `public/icons/` são **provisórios** (um "Z" dourado sobre
-fundo escuro). Quando a arte final estiver pronta, basta substituir os
-arquivos mantendo os mesmos nomes e tamanhos:
+A marca é **ZendeX** (com X maiúsculo): wordmark glitch Variação 4, ícone
+"Z" gradiente ciano→roxo Variação 3, visual **dark-first** (o app abre no
+tema escuro). Documento completo em
+[`docs/identidade-visual.md`](docs/identidade-visual.md), com os brand boards
+de referência em `docs/brand/`.
 
-| Arquivo | Tamanho | Uso |
+| Cor | Hex | Uso |
 | --- | --- | --- |
-| `public/icons/icon.svg` | vetorial | ícone padrão / favicon |
-| `public/icons/maskable.svg` | vetorial | ícone adaptável (Android; deixe margem de segurança ao redor do desenho) |
+| Neon Cyan | `#00F0FF` | Cor primária: logo, cursor, foco, elementos ativos |
+| Electric Purple | `#A855F7` | Gradientes, destaques, hovers |
+| Deep Charcoal | `#121218` | Fundo principal (dark-first) |
+| Near Black | `#0A0A0F` | Camadas profundas, fundo do ícone |
+| Soft White | `#E8E8F0` | Texto sobre fundo escuro |
+| Slate Gray | `#8A8A9E` | Texto secundário e bordas |
 
-Se os nomes ou tamanhos mudarem, ajuste também `public/manifest.webmanifest`
-e os links de ícone no `index.html`. Ao trocar a arte, vale subir a versão do
-cache em `public/sw.js` (`CACHE = 'zendex-editor-vX.Y.Z'`) para os aparelhos
-já instalados pegarem os ícones novos.
+Gradiente de marca: `#00F0FF → #A855F7` em 135°. Tipografia: **Inter** na
+interface e **JetBrains Mono** nas áreas de edição.
+
+Assets (SVG com a arte embutida, recortados das artes originais):
+
+| Arquivo | Uso |
+| --- | --- |
+| `public/icons/icon.svg` | Ícone do app / favicon |
+| `public/icons/maskable.svg` | Ícone adaptável (Android, margem maior) |
+| `public/brand/logo-zendex-dark.svg` | Logo para fundo escuro (cabeçalho no tema escuro) |
+| `public/brand/logo-zendex-light.svg` | Logo para fundo claro (cabeçalho no tema claro) |
+
+Ao trocar qualquer arte, suba a versão do cache em `public/sw.js`
+(`CACHE = 'zendex-editor-vX.Y.Z'`) para os aparelhos já instalados pegarem
+os arquivos novos.
 
 ## Estrutura
 
@@ -110,5 +127,9 @@ src/
 public/
   manifest.webmanifest    # manifesto do PWA
   sw.js                   # service worker (cache do app, uso offline)
-  icons/                  # ícones do aplicativo (substituir pela arte final)
+  icons/                  # ícone do app (Z Variação 3)
+  brand/                  # logos ZendeX (fundo escuro/claro)
+docs/
+  identidade-visual.md    # documento da marca
+  brand/                  # brand boards de referência
 ```

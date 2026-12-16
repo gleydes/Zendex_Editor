@@ -32,7 +32,7 @@ function ToolbarButton({ icon, label, onClick }: ToolbarButtonProps) {
     <button
       onClick={onClick}
       title={label}
-      className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition-all duration-200 active:scale-95"
+      className="p-2 rounded-lg text-gray-500 dark:text-[#8a8a9e] hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-purple-950 transition-all duration-200 active:scale-95"
     >
       {icon}
     </button>
@@ -40,12 +40,12 @@ function ToolbarButton({ icon, label, onClick }: ToolbarButtonProps) {
 }
 
 function ToolbarDivider() {
-  return <div className="w-px h-6 bg-gray-200 dark:bg-gray-700 mx-1" />;
+  return <div className="w-px h-6 bg-gray-200 dark:bg-[#23232e] mx-1" />;
 }
 
 export function Toolbar({ insertText, insertLine }: ToolbarProps) {
   return (
-    <div className="flex items-center gap-0.5 px-4 py-2 bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
+    <div className="flex items-center gap-0.5 px-4 py-2 bg-white dark:bg-[#1a1a22] border-b border-gray-100 dark:border-[#2a2a36] overflow-x-auto">
       <ToolbarButton
         icon={<Bold size={18} />}
         label="Negrito (Ctrl+B)"

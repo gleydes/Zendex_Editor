@@ -45,7 +45,7 @@ export function MenuBar({ menus }: MenuBarProps) {
   return (
     <div
       ref={barRef}
-      className="relative flex items-center gap-0.5 px-3 py-1 bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700 select-none print:hidden"
+      className="relative flex items-center gap-0.5 px-3 py-1 bg-white dark:bg-[#1a1a22] border-b border-gray-100 dark:border-[#2a2a36] select-none print:hidden"
       role="menubar"
       aria-label="Menu principal"
     >
@@ -63,8 +63,8 @@ export function MenuBar({ menus }: MenuBarProps) {
               }}
               className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
                 open
-                  ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100'
-                  : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700'
+                  ? 'bg-cyan-100 text-cyan-900 dark:bg-purple-900/40 dark:text-cyan-100'
+                  : 'text-gray-700 dark:text-[#e8e8f0] hover:bg-gray-100 dark:hover:bg-gray-700'
               }`}
             >
               {menu.label}
@@ -73,14 +73,14 @@ export function MenuBar({ menus }: MenuBarProps) {
               <div
                 role="menu"
                 aria-label={menu.label}
-                className="absolute left-0 top-full z-50 mt-1 min-w-64 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 py-1 shadow-xl"
+                className="absolute left-0 top-full z-50 mt-1 min-w-64 rounded-lg border border-gray-200 dark:border-[#343444] bg-white dark:bg-[#1a1a22] py-1 shadow-xl"
               >
                 {menu.items.map((item, itemIndex) =>
                   item.separator ? (
                     <div
                       key={`sep-${itemIndex}`}
                       role="separator"
-                      className="my-1 border-t border-gray-100 dark:border-gray-700"
+                      className="my-1 border-t border-gray-100 dark:border-[#2a2a36]"
                     />
                   ) : (
                     <button
@@ -92,14 +92,14 @@ export function MenuBar({ menus }: MenuBarProps) {
                         setOpenIndex(null);
                         item.onSelect?.();
                       }}
-                      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-gray-700 dark:text-[#e8e8f0] hover:bg-cyan-50 dark:hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <span className="flex w-4 shrink-0 justify-center">
                         {item.checked && <Check size={14} aria-hidden />}
                       </span>
                       <span className="flex-1">{item.label}</span>
                       {item.shortcut && (
-                        <span className="pl-6 text-xs text-gray-400 dark:text-gray-500">
+                        <span className="pl-6 text-xs text-gray-400 dark:text-[#8a8a9e]">
                           {item.shortcut}
                         </span>
                       )}
