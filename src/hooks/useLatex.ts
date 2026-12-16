@@ -58,8 +58,8 @@ O \\LaTeX{} é uma ferramenta poderosa para documentação científica.
 \\end{document}
 `;
 
-export function useLatex() {
-  const [content, setContent] = useState(DEFAULT_LATEX);
+export function useLatex(initialContent?: string) {
+  const [content, setContent] = useState(initialContent ?? DEFAULT_LATEX);
 
   const insertText = useCallback((text: string) => {
     const textarea = document.getElementById('latex-editor') as HTMLTextAreaElement;

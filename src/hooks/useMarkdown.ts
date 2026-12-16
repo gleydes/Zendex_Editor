@@ -53,8 +53,8 @@ function hello() {
 Comece a editar para ver as mudanças no preview! 🚀
 `;
 
-export function useMarkdown() {
-  const [content, setContent] = useState(DEFAULT_CONTENT);
+export function useMarkdown(initialContent?: string) {
+  const [content, setContent] = useState(initialContent ?? DEFAULT_CONTENT);
 
   const insertText = useCallback((before: string, after: string = '') => {
     const textarea = document.getElementById('markdown-editor') as HTMLTextAreaElement;
