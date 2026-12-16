@@ -45,6 +45,15 @@ function App() {
   const [editorMode, setEditorMode] = useState<EditorMode>('markdown');
   const [darkMode, setDarkMode] = useState(false);
 
+  // Apply dark mode to document
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [darkMode]);
+
   const handleExport = useCallback(() => {
     const content = editorMode === 'markdown' ? mdContent : latexContent;
     const ext = editorMode === 'markdown' ? 'md' : 'tex';
@@ -98,28 +107,28 @@ function App() {
   const currentWordCount = editorMode === 'markdown' ? wordCount : latexContent.trim().split(/\s+/).length;
 
   return (
-    <div className={`h-screen flex flex-col ${darkMode ? 'dark' : ''}`}>
+    <div className="h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
       {/* Header */}
-      <header className="flex items-center justify-between px-6 py-3 bg-white border-b border-gray-100 shadow-sm">
+      <header className="flex items-center justify-between px-6 py-3 bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700 shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-9 h-9 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-lg shadow-indigo-200">
+          <div className="flex items-center justify-center w-9 h-9 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-lg shadow-indigo-200 dark:shadow-indigo-900/50">
             <PenTool size={18} className="text-white" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-gray-800">Editor Pro</h1>
-            <p className="text-xs text-gray-400">Markdown & LaTeX com preview em tempo real</p>
+            <h1 className="text-lg font-bold text-gray-800 dark:text-gray-100">Editor Pro</h1>
+            <p className="text-xs text-gray-400 dark:text-gray-500">Markdown & LaTeX com preview em tempo real</p>
           </div>
         </div>
 
         {/* Editor Mode Toggle */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-700 rounded-xl p-1">
             <button
               onClick={() => setEditorMode('markdown')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 editorMode === 'markdown'
                   ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               <FileText size={14} />
@@ -130,7 +139,7 @@ function App() {
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 editorMode === 'latex'
                   ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               <Sigma size={14} />
@@ -139,13 +148,13 @@ function App() {
           </div>
 
           {/* View Mode Toggle */}
-          <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-700 rounded-xl p-1">
             <button
               onClick={() => setViewMode('editor')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 viewMode === 'editor'
-                  ? 'bg-white text-indigo-600 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'bg-white dark:bg-gray-600 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               <Edit3 size={14} />
@@ -155,8 +164,8 @@ function App() {
               onClick={() => setViewMode('split')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 viewMode === 'split'
-                  ? 'bg-white text-indigo-600 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'bg-white dark:bg-gray-600 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               <Columns size={14} />
@@ -166,8 +175,8 @@ function App() {
               onClick={() => setViewMode('preview')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 viewMode === 'preview'
-                  ? 'bg-white text-indigo-600 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'bg-white dark:bg-gray-600 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               <Eye size={14} />
@@ -186,10 +195,10 @@ function App() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 flex overflow-hidden bg-gray-50">
+      <main className="flex-1 flex overflow-hidden bg-gray-50 dark:bg-gray-900">
         {/* Editor Panel */}
         {viewMode !== 'preview' && (
-          <div className={`flex-1 border-r border-gray-200 bg-white ${viewMode === 'editor' ? 'w-full' : 'w-1/2'}`}>
+          <div className={`flex-1 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 ${viewMode === 'editor' ? 'w-full' : 'w-1/2'}`}>
             {editorMode === 'markdown' ? (
               <Editor content={mdContent} onChange={setMdContent} />
             ) : (
@@ -200,7 +209,7 @@ function App() {
 
         {/* Preview Panel */}
         {viewMode !== 'editor' && (
-          <div className={`flex-1 bg-white ${viewMode === 'preview' ? 'w-full' : 'w-1/2'}`}>
+          <div className={`flex-1 bg-white dark:bg-gray-800 ${viewMode === 'preview' ? 'w-full' : 'w-1/2'}`}>
             {editorMode === 'markdown' ? (
               <Preview content={mdContent} />
             ) : (

@@ -75,15 +75,15 @@ export function Preview({ content }: PreviewProps) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-4 py-2 bg-gray-50 border-b border-gray-100">
-        <span className="text-sm font-medium text-gray-600 flex items-center gap-2">
+      <div className="flex items-center justify-between px-4 py-2 bg-gray-50 dark:bg-gray-850 border-b border-gray-100 dark:border-gray-700">
+        <span className="text-sm font-medium text-gray-600 dark:text-gray-300 flex items-center gap-2">
           <span className="w-2 h-2 bg-blue-400 rounded-full"></span>
           Preview
         </span>
-        <span className="text-xs text-gray-400">HTML + KaTeX</span>
+        <span className="text-xs text-gray-400 dark:text-gray-500">HTML + KaTeX</span>
       </div>
       <div
-        className="flex-1 p-6 overflow-auto prose prose-indigo max-w-none"
+        className="flex-1 p-6 overflow-auto prose prose-indigo dark:prose-invert max-w-none"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     </div>

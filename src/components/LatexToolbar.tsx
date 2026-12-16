@@ -170,7 +170,7 @@ function CategoryPanel({
           key={idx}
           onClick={() => handleClick(symbol)}
           title={`${symbol.label}\n${symbol.latex}`}
-          className="flex items-center justify-center h-9 rounded-md text-sm font-mono text-gray-700 bg-gray-50 hover:bg-indigo-100 hover:text-indigo-700 transition-all active:scale-95 border border-transparent hover:border-indigo-200"
+          className="flex items-center justify-center h-9 rounded-md text-sm font-mono text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 transition-all active:scale-95 border border-transparent hover:border-indigo-200 dark:hover:border-indigo-700"
         >
           {symbol.label}
         </button>
@@ -183,7 +183,7 @@ export function LatexToolbar({ insertText, wrapSelection }: LatexToolbarProps) {
   const [openCategory, setOpenCategory] = useState<string | null>('Letras Gregas');
 
   return (
-    <div className="bg-white border-b border-gray-100">
+    <div className="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
       {/* Category tabs */}
       <div className="flex items-center gap-0.5 px-4 py-2 overflow-x-auto">
         {symbolCategories.map((category) => (
@@ -194,8 +194,8 @@ export function LatexToolbar({ insertText, wrapSelection }: LatexToolbarProps) {
             }
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
               openCategory === category.name
-                ? 'bg-indigo-100 text-indigo-700'
-                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
+                ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300'
+                : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700'
             }`}
           >
             {category.icon}
@@ -211,14 +211,14 @@ export function LatexToolbar({ insertText, wrapSelection }: LatexToolbarProps) {
           <button
             onClick={() => wrapSelection('$', '$')}
             title="Fórmula inline"
-            className="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:text-indigo-700 hover:bg-indigo-50 transition-all"
+            className="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition-all"
           >
             $ inline $
           </button>
           <button
             onClick={() => insertText('\n$$\n\n$$\n')}
             title="Fórmula em bloco"
-            className="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:text-indigo-700 hover:bg-indigo-50 transition-all"
+            className="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition-all"
           >
             $$ bloco $$
           </button>
@@ -227,7 +227,7 @@ export function LatexToolbar({ insertText, wrapSelection }: LatexToolbarProps) {
 
       {/* Symbol panel */}
       {openCategory && (
-        <div className="border-t border-gray-100 bg-gray-50/50">
+        <div className="border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30">
           {symbolCategories
             .filter((c) => c.name === openCategory)
             .map((category) => (
