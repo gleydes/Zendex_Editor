@@ -225,3 +225,138 @@
 textarea {
   transition: none;
 }
+
+/* ============================================
+   LaTeX Preview Styles
+   ============================================ */
+
+.latex-preview {
+  font-family: 'Computer Modern', 'Latin Modern Roman', 'Georgia', 'Times New Roman', serif;
+  color: #1a1a1a;
+  line-height: 1.8;
+  font-size: 1.05rem;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.latex-preview p {
+  margin: 0.8em 0;
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+.latex-preview .latex-title {
+  text-align: center;
+  margin-bottom: 2em;
+  padding-bottom: 1.5em;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.latex-preview .latex-title h1 {
+  font-size: 1.8em;
+  font-weight: 700;
+  margin: 0 0 0.5em 0;
+  color: #111827;
+  letter-spacing: -0.01em;
+}
+
+.latex-preview .latex-author {
+  font-size: 1.1em;
+  color: #4b5563;
+  margin: 0.3em 0;
+}
+
+.latex-preview .latex-date {
+  font-size: 0.95em;
+  color: #6b7280;
+  margin: 0.3em 0;
+  font-style: italic;
+}
+
+.latex-preview .latex-section {
+  font-size: 1.4em;
+  font-weight: 700;
+  margin-top: 1.8em;
+  margin-bottom: 0.6em;
+  color: #111827;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.latex-preview .latex-subsection {
+  font-size: 1.2em;
+  font-weight: 600;
+  margin-top: 1.4em;
+  margin-bottom: 0.5em;
+  color: #1f2937;
+}
+
+.latex-preview .latex-subsubsection {
+  font-size: 1.05em;
+  font-weight: 600;
+  margin-top: 1.2em;
+  margin-bottom: 0.4em;
+  color: #374151;
+}
+
+.latex-preview .latex-display-math {
+  text-align: center;
+  margin: 1.5em 0;
+  padding: 1em;
+  overflow-x: auto;
+}
+
+.latex-preview .latex-display-math .katex {
+  font-size: 1.15em;
+}
+
+.latex-preview .katex {
+  font-size: 1em;
+}
+
+.latex-preview .latex-list {
+  margin: 1em 0;
+  padding-left: 2em;
+}
+
+.latex-preview .latex-list li {
+  margin: 0.4em 0;
+  line-height: 1.7;
+}
+
+.latex-preview .latex-list li::marker {
+  color: #6366f1;
+}
+
+.latex-preview .latex-cmd {
+  font-variant: small-caps;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.latex-preview .latex-error {
+  color: #ef4444;
+  background-color: #fef2f2;
+  padding: 0.2em 0.5em;
+  border-radius: 0.25em;
+  font-family: monospace;
+  font-size: 0.85em;
+  border: 1px solid #fecaca;
+}
+
+.latex-preview strong {
+  font-weight: 700;
+}
+
+.latex-preview em {
+  font-style: italic;
+}
+
+/* KaTeX display mode adjustments */
+.latex-preview .katex-display {
+  margin: 1em 0;
+}
+
+.latex-preview .katex-display > .katex {
+  font-size: 1.1em;
+}

@@ -1,54 +1,101 @@
 import { useState, useCallback, useEffect } from 'react';
-import { PenTool, Columns, Eye, Edit3 } from 'lucide-react';
+import {
+  PenTool,
+  Columns,
+  Eye,
+  Edit3,
+  FileText,
+  Sigma,
+} from 'lucide-react';
 import { Editor } from './components/Editor';
 import { Preview } from './components/Preview';
 import { Toolbar } from './components/Toolbar';
 import { StatusBar } from './components/StatusBar';
+import { LatexEditor } from './components/LatexEditor';
+import { LatexPreview } from './components/LatexPreview';
+import { LatexToolbar } from './components/LatexToolbar';
 import { useMarkdown } from './hooks/useMarkdown';
+import { useLatex } from './hooks/useLatex';
+import 'katex/dist/katex.min.css';
 
 type ViewMode = 'split' | 'editor' | 'preview';
+type EditorMode = 'markdown' | 'latex';
 
 function App() {
-  const { content, setContent, insertText, insertLine, wordCount, charCount, lineCount } = useMarkdown();
+  const {
+    content: mdContent,
+    setContent: setMdContent,
+    insertText: mdInsertText,
+    insertLine: mdInsertLine,
+    wordCount,
+    charCount,
+    lineCount,
+  } = useMarkdown();
+
+  const {
+    content: latexContent,
+    setContent: setLatexContent,
+    insertText: latexInsertText,
+    wrapSelection: latexWrapSelection,
+    lineCount: latexLineCount,
+    charCount: latexCharCount,
+  } = useLatex();
+
   const [viewMode, setViewMode] = useState<ViewMode>('split');
+  const [editorMode, setEditorMode] = useState<EditorMode>('markdown');
   const [darkMode, setDarkMode] = useState(false);
 
   const handleExport = useCallback(() => {
-    const blob = new Blob([content], { type: 'text/markdown' });
+    const content = editorMode === 'markdown' ? mdContent : latexContent;
+    const ext = editorMode === 'markdown' ? 'md' : 'tex';
+    const mimeType = editorMode === 'markdown' ? 'text/markdown' : 'text/plain';
+    
+    const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'documento.md';
+    a.download = `documento.${ext}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  }, [content]);
+  }, [editorMode, mdContent, latexContent]);
 
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey) {
-        switch (e.key) {
-          case 'b':
-            e.preventDefault();
-            insertText('**', '**');
-            break;
-          case 'i':
-            e.preventDefault();
-            insertText('*', '*');
-            break;
-          case 's':
+        if (editorMode === 'markdown') {
+          switch (e.key) {
+            case 'b':
+              e.preventDefault();
+              mdInsertText('**', '**');
+              break;
+            case 'i':
+              e.preventDefault();
+              mdInsertText('*', '*');
+              break;
+            case 's':
+              e.preventDefault();
+              handleExport();
+              break;
+          }
+        } else {
+          if (e.key === 's') {
             e.preventDefault();
             handleExport();
-            break;
+          }
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [insertText, handleExport]);
+  }, [editorMode, mdInsertText, handleExport]);
+
+  const currentLineCount = editorMode === 'markdown' ? lineCount : latexLineCount;
+  const currentCharCount = editorMode === 'markdown' ? charCount : latexCharCount;
+  const currentWordCount = editorMode === 'markdown' ? wordCount : latexContent.trim().split(/\s+/).length;
 
   return (
     <div className={`h-screen flex flex-col ${darkMode ? 'dark' : ''}`}>
@@ -59,74 +106,115 @@ function App() {
             <PenTool size={18} className="text-white" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-gray-800">Markdown Editor</h1>
-            <p className="text-xs text-gray-400">Editor de texto com preview em tempo real</p>
+            <h1 className="text-lg font-bold text-gray-800">Editor Pro</h1>
+            <p className="text-xs text-gray-400">Markdown & LaTeX com preview em tempo real</p>
           </div>
         </div>
 
-        {/* View Mode Toggle */}
-        <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
-          <button
-            onClick={() => setViewMode('editor')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              viewMode === 'editor'
-                ? 'bg-white text-indigo-600 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            <Edit3 size={14} />
-            Editor
-          </button>
-          <button
-            onClick={() => setViewMode('split')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              viewMode === 'split'
-                ? 'bg-white text-indigo-600 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            <Columns size={14} />
-            Dividido
-          </button>
-          <button
-            onClick={() => setViewMode('preview')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              viewMode === 'preview'
-                ? 'bg-white text-indigo-600 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            <Eye size={14} />
-            Preview
-          </button>
+        {/* Editor Mode Toggle */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
+            <button
+              onClick={() => setEditorMode('markdown')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                editorMode === 'markdown'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <FileText size={14} />
+              Markdown
+            </button>
+            <button
+              onClick={() => setEditorMode('latex')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                editorMode === 'latex'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <Sigma size={14} />
+              LaTeX
+            </button>
+          </div>
+
+          {/* View Mode Toggle */}
+          <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
+            <button
+              onClick={() => setViewMode('editor')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                viewMode === 'editor'
+                  ? 'bg-white text-indigo-600 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <Edit3 size={14} />
+              Editor
+            </button>
+            <button
+              onClick={() => setViewMode('split')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                viewMode === 'split'
+                  ? 'bg-white text-indigo-600 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <Columns size={14} />
+              Dividido
+            </button>
+            <button
+              onClick={() => setViewMode('preview')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                viewMode === 'preview'
+                  ? 'bg-white text-indigo-600 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <Eye size={14} />
+              Preview
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Toolbar */}
-      {viewMode !== 'preview' && <Toolbar insertText={insertText} insertLine={insertLine} />}
+      {viewMode !== 'preview' && editorMode === 'markdown' && (
+        <Toolbar insertText={mdInsertText} insertLine={mdInsertLine} />
+      )}
+      {viewMode !== 'preview' && editorMode === 'latex' && (
+        <LatexToolbar insertText={latexInsertText} wrapSelection={latexWrapSelection} />
+      )}
 
       {/* Main Content */}
       <main className="flex-1 flex overflow-hidden bg-gray-50">
         {/* Editor Panel */}
         {viewMode !== 'preview' && (
           <div className={`flex-1 border-r border-gray-200 bg-white ${viewMode === 'editor' ? 'w-full' : 'w-1/2'}`}>
-            <Editor content={content} onChange={setContent} />
+            {editorMode === 'markdown' ? (
+              <Editor content={mdContent} onChange={setMdContent} />
+            ) : (
+              <LatexEditor content={latexContent} onChange={setLatexContent} />
+            )}
           </div>
         )}
 
         {/* Preview Panel */}
         {viewMode !== 'editor' && (
           <div className={`flex-1 bg-white ${viewMode === 'preview' ? 'w-full' : 'w-1/2'}`}>
-            <Preview content={content} />
+            {editorMode === 'markdown' ? (
+              <Preview content={mdContent} />
+            ) : (
+              <LatexPreview content={latexContent} />
+            )}
           </div>
         )}
       </main>
 
       {/* Status Bar */}
       <StatusBar
-        wordCount={wordCount}
-        charCount={charCount}
-        lineCount={lineCount}
+        wordCount={currentWordCount}
+        charCount={currentCharCount}
+        lineCount={currentLineCount}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode(!darkMode)}
         onExport={handleExport}
