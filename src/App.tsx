@@ -16,13 +16,23 @@ import { LatexPreview } from './components/LatexPreview';
 import { LatexToolbar } from './components/LatexToolbar';
 import { MenuBar, type MenuDef } from './components/MenuBar';
 import { DocumentContent } from './components/DocumentContent';
+import { HeaderFooterModal } from './components/HeaderFooterModal';
+import {
+  buildVariables,
+  loadHeaderFooter,
+  saveHeaderFooter,
+  sectionHasContent,
+  substituteVariables,
+  type HeaderFooterConfig,
+  type HeaderFooterSection,
+} from './lib/headerFooter';
 import { useMarkdown } from './hooks/useMarkdown';
 import { useLatex } from './hooks/useLatex';
 import 'katex/dist/katex.min.css';
 
 type ViewMode = 'split' | 'editor' | 'preview';
 type EditorMode = 'markdown' | 'latex';
-type ModalKind = 'shortcuts' | 'about' | null;
+type ModalKind = 'shortcuts' | 'about' | 'headerFooter' | null;
 
 const STORAGE_KEY = 'zendex-editor-state-v1';
 const UNTITLED_MD = 'sem-titulo.md';
@@ -121,6 +131,8 @@ function App() {
   );
   const [isDirty, setIsDirty] = useState<boolean>(persisted.isDirty ?? false);
   const [modal, setModal] = useState<ModalKind>(null);
+  const [headerFooter, setHeaderFooter] =
+    useState<HeaderFooterConfig>(loadHeaderFooter);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
 
@@ -156,6 +168,12 @@ function App() {
       // localStorage indisponível/cheio: o editor continua funcionando.
     }
   }, [mdContent, latexContent, fileName, editorMode, viewMode, darkMode, isDirty]);
+
+  /* Cabeçalho/rodapé do PDF: configuração salva no navegador */
+  const updateHeaderFooter = useCallback((config: HeaderFooterConfig) => {
+    setHeaderFooter(config);
+    saveHeaderFooter(config);
+  }, []);
 
   /* Indicador de alterações não salvas */
   useEffect(() => {
@@ -506,6 +524,10 @@ function App() {
           onSelect: handleExport,
         },
         { label: 'Gerar PDF...', shortcut: 'Ctrl+P', onSelect: handleExportPdf },
+        {
+          label: 'Cabeçalho e rodapé...',
+          onSelect: () => setModal('headerFooter'),
+        },
         ...(installPrompt
           ? [
               { separator: true },
@@ -586,6 +608,34 @@ function App() {
       : latexContent.trim()
         ? latexContent.trim().split(/\s+/).length
         : 0;
+
+  /* Cabeçalho/rodapé do PDF */
+  const hfVariables = buildVariables(
+    fileName,
+    editorMode === 'markdown' ? 'Markdown' : 'LaTeX',
+  );
+  const hasHeader = sectionHasContent(headerFooter.header);
+  const hasFooter = sectionHasContent(headerFooter.footer);
+  const renderHeaderFooterRow = (
+    section: HeaderFooterSection,
+    className: string,
+  ) => (
+    <div
+      className={`${className} hf-${headerFooter.fontSize}${
+        headerFooter.showSeparators ? ' hf-separator' : ''
+      }`}
+    >
+      <span className="hf-left">
+        {substituteVariables(section.left, hfVariables)}
+      </span>
+      <span className="hf-center">
+        {substituteVariables(section.center, hfVariables)}
+      </span>
+      <span className="hf-right">
+        {substituteVariables(section.right, hfVariables)}
+      </span>
+    </div>
+  );
 
   return (
     <>
@@ -740,7 +790,7 @@ function App() {
         />
       </div>
 
-      {modal && (
+      {modal && modal !== 'headerFooter' && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 print:hidden"
           role="dialog"
@@ -807,16 +857,77 @@ function App() {
           </div>
         </div>
       )}
+
+    {modal === 'headerFooter' && (
+      <HeaderFooterModal
+        config={headerFooter}
+        variables={hfVariables}
+        onChange={updateHeaderFooter}
+        onClose={() => setModal(null)}
+        onGeneratePdf={() => {
+          setModal(null);
+          // Espera o modal sair da tela antes de abrir a impressão.
+          setTimeout(handleExportPdf, 50);
+        }}
+      />
+    )}
     </div>
 
     {/* Área de impressão (Gerar PDF): só o documento, estilo Notion.
-        Escondida na tela; na impressão, toda a interface some. */}
+        Escondida na tela; na impressão, toda a interface some.
+        Cabeçalho/rodapé repetem em todas as páginas via thead/tfoot
+        de uma tabela de layout (reserva espaço, sem sobrepor o texto);
+        a numeração usa a margin box do @page (counter page/pages). */}
     <div className="print-document" aria-hidden="true">
-      <DocumentContent
-        mode={editorMode}
-        content={currentContent}
-        className="notion-document"
-      />
+      {headerFooter.showPageNumbers && (
+        <style>{`
+          @page {
+            @bottom-${headerFooter.pageNumberPosition} {
+              content: "Página " counter(page) " de " counter(pages);
+              font-family: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+              font-size: ${headerFooter.fontSize === 'medium' ? '9.5pt' : '8.5pt'};
+              color: #787774;
+              vertical-align: top;
+              padding-top: 10pt;
+            }
+          }
+        `}</style>
+      )}
+      {hasHeader || hasFooter ? (
+        <table className="print-layout">
+          {hasHeader && (
+            <thead>
+              <tr>
+                <td>{renderHeaderFooterRow(headerFooter.header, 'print-header')}</td>
+              </tr>
+            </thead>
+          )}
+          {hasFooter && (
+            <tfoot>
+              <tr>
+                <td>{renderHeaderFooterRow(headerFooter.footer, 'print-footer')}</td>
+              </tr>
+            </tfoot>
+          )}
+          <tbody>
+            <tr>
+              <td>
+                <DocumentContent
+                  mode={editorMode}
+                  content={currentContent}
+                  className="notion-document"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      ) : (
+        <DocumentContent
+          mode={editorMode}
+          content={currentContent}
+          className="notion-document"
+        />
+      )}
     </div>
     </>
   );

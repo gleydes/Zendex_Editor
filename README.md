@@ -8,8 +8,8 @@ React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
 
 - **Menu clássico de editor**: Arquivo, Editar, Exibir e Ajuda.
   - *Arquivo*: Novo, Abrir..., Salvar, Salvar como..., Fechar documento,
-    Exportar (.md/.tex conforme o modo), Gerar PDF... e, quando o
-    navegador oferece, Instalar aplicativo.
+    Exportar (.md/.tex conforme o modo), Gerar PDF..., Cabeçalho e
+    rodapé... e, quando o navegador oferece, Instalar aplicativo.
   - *Editar*: Desfazer, Refazer, Recortar, Copiar, Colar, Selecionar tudo
     e Buscar...
   - *Exibir*: Editor / Dividido / Preview, Markdown / LaTeX e tema escuro.
@@ -28,6 +28,13 @@ React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
   o PDF traz só o documento renderizado — sem menu, editor ou tema escuro —,
   em página A4 com margens confortáveis, tipografia limpa e texto
   selecionável. O nome sugerido do arquivo é o nome do documento.
+- **Cabeçalho e rodapé personalizados** (Arquivo → Cabeçalho e rodapé...):
+  gerador com campos à esquerda, centro e direita para cabeçalho e rodapé,
+  repetidos em todas as páginas do PDF, com linha separadora opcional,
+  tamanho de fonte, numeração "Página X de Y", modelos rápidos (Acadêmico,
+  Simples, Limpar) e pré-visualização da página. Os campos aceitam as
+  variáveis `{titulo}`, `{arquivo}`, `{data}` e `{modo}`, substituídas na
+  geração. A configuração fica salva no navegador.
 - **Barras de ferramentas** de formatação Markdown e de símbolos/estruturas
   LaTeX, contadores de linhas/palavras/caracteres e tema claro/escuro.
 - **PWA instalável**: manifest + service worker próprios, sem plugin extra.
@@ -121,6 +128,7 @@ src/
     Editor.tsx            # textarea Markdown
     Preview.tsx           # painel de preview Markdown (tela)
     DocumentContent.tsx   # documento renderizado (preview + PDF)
+    HeaderFooterModal.tsx # gerador de cabeçalho/rodapé do PDF
     Toolbar.tsx           # formatação Markdown
     LatexEditor.tsx       # textarea LaTeX
     LatexPreview.tsx      # painel de preview LaTeX (tela)
@@ -129,6 +137,8 @@ src/
   hooks/
     useMarkdown.ts
     useLatex.ts
+  lib/
+    headerFooter.ts       # configuração e variáveis do cabeçalho/rodapé
 public/
   manifest.webmanifest    # manifesto do PWA
   sw.js                   # service worker (cache do app, uso offline)
