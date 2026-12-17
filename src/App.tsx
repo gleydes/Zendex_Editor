@@ -505,7 +505,7 @@ function App() {
           label: `Exportar .${extensionFor(editorMode)}`,
           onSelect: handleExport,
         },
-        { label: 'Exportar PDF...', shortcut: 'Ctrl+P', onSelect: handleExportPdf },
+        { label: 'Gerar PDF...', shortcut: 'Ctrl+P', onSelect: handleExportPdf },
         ...(installPrompt
           ? [
               { separator: true },
@@ -771,7 +771,7 @@ function App() {
                   ['Ctrl+O', 'Abrir documento'],
                   ['Ctrl+S', 'Salvar'],
                   ['Ctrl+Shift+S', 'Salvar como'],
-                  ['Ctrl+P', 'Exportar PDF'],
+                  ['Ctrl+P', 'Gerar PDF'],
                   ['Ctrl+F', 'Buscar no documento'],
                   ['Ctrl+B / Ctrl+I', 'Negrito / itálico (Markdown)'],
                   ['Ctrl+Z / Ctrl+Y', 'Desfazer / refazer'],
@@ -809,7 +809,7 @@ function App() {
       )}
     </div>
 
-    {/* Área de impressão (Exportar PDF): só o documento, estilo Notion.
+    {/* Área de impressão (Gerar PDF): só o documento, estilo Notion.
         Escondida na tela; na impressão, toda a interface some. */}
     <div className="print-document" aria-hidden="true">
       <DocumentContent
