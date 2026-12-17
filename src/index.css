@@ -429,6 +429,82 @@ textarea {
     display: block !important;
   }
 
+  /* Cabeçalho/rodapé personalizados: thead/tfoot de uma tabela de
+     layout repetem em todas as páginas reservando espaço próprio,
+     sem sobrepor o conteúdo. A numeração de página fica na margin
+     box do @page (estilo injetado pelo App conforme a configuração). */
+  .print-layout {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-layout thead {
+    display: table-header-group;
+  }
+
+  .print-layout tfoot {
+    display: table-footer-group;
+  }
+
+  .print-layout td {
+    padding: 0;
+    border: none;
+  }
+
+  .print-header,
+  .print-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1em;
+    font-family: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #787774;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+  }
+
+  .print-header.hf-small,
+  .print-footer.hf-small {
+    font-size: 8.5pt;
+  }
+
+  .print-header.hf-medium,
+  .print-footer.hf-medium {
+    font-size: 9.5pt;
+  }
+
+  .print-header {
+    margin-bottom: 18pt;
+    padding-bottom: 6pt;
+  }
+
+  .print-footer {
+    margin-top: 18pt;
+    padding-top: 6pt;
+  }
+
+  .print-header.hf-separator {
+    border-bottom: 0.5pt solid #e3e2de;
+  }
+
+  .print-footer.hf-separator {
+    border-top: 0.5pt solid #e3e2de;
+  }
+
+  .print-header .hf-left,
+  .print-footer .hf-left {
+    text-align: left;
+  }
+
+  .print-header .hf-center,
+  .print-footer .hf-center {
+    text-align: center;
+  }
+
+  .print-header .hf-right,
+  .print-footer .hf-right {
+    text-align: right;
+  }
+
   .notion-document {
     font-family: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
     color: #37352f;
