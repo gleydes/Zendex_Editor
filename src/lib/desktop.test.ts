@@ -30,22 +30,31 @@ describe('desktop: extensão → modo', () => {
     );
   });
 
-  it('.md, .markdown e .txt abrem em Markdown', () => {
+  it('.md e .markdown abrem em Markdown; .txt é texto', () => {
     expect(modeForFileName('/home/prof/aula.md')).toBe('markdown');
     expect(modeForFileName('notas.markdown')).toBe('markdown');
-    expect(modeForFileName('rascunho.txt')).toBe('markdown');
+    expect(modeForFileName('rascunho.txt')).toBe('text');
   });
 
-  it('sem extensão cai em Markdown', () => {
-    expect(modeForFileName('LEIAME')).toBe('markdown');
+  it('código abre na linguagem da extensão', () => {
+    expect(modeForFileName('aula.py')).toBe('python');
+    expect(modeForFileName('C:\\projetos\\Programa.cs')).toBe('csharp');
+    expect(modeForFileName('pagina.html')).toBe('html');
+    expect(modeForFileName('main.rs')).toBe('rust');
+  });
+
+  it('sem extensão cai em texto', () => {
+    expect(modeForFileName('LEIAME')).toBe('text');
     expect(fileExtension('LEIAME')).toBe('');
   });
 });
 
 describe('desktop: arquivos suportados e nome base', () => {
-  it('aceita só as extensões de documento do ZendeX', () => {
+  it('aceita documentos e código, recusa binários', () => {
     expect(isSupportedFileName('aula.md')).toBe(true);
     expect(isSupportedFileName('prova.tex')).toBe(true);
+    expect(isSupportedFileName('aula.py')).toBe(true);
+    expect(isSupportedFileName('Programa.cs')).toBe(true);
     expect(isSupportedFileName('foto.png')).toBe(false);
     expect(isSupportedFileName('programa.exe')).toBe(false);
     expect(isSupportedFileName('sem-extensao')).toBe(false);

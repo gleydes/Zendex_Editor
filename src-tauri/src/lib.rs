@@ -23,8 +23,15 @@ use tauri_plugin_fs::FsExt;
 /// Evento que pede ao front para abrir um documento pelo caminho.
 const OPEN_FILE_EVENT: &str = "zendex://open-file";
 
-/// Extensões de documento que o ZendeX abre (espelha src/lib/desktop.ts).
-const SUPPORTED_EXTENSIONS: [&str; 4] = ["md", "markdown", "tex", "txt"];
+/// Extensões que o ZendeX abre: documentos e código da Fase 2
+/// (espelha o registro em src/lib/languages.ts).
+const SUPPORTED_EXTENSIONS: [&str; 48] = [
+    "md", "markdown", "mdx", "tex", "latex", "sty", "cls", "bib", "html",
+    "htm", "css", "scss", "less", "js", "mjs", "cjs", "jsx", "ts", "mts",
+    "cts", "tsx", "py", "pyw", "pyi", "c", "h", "cpp", "cxx", "cc", "c++",
+    "hpp", "hh", "hxx", "cs", "csx", "java", "rs", "json", "jsonc", "xml",
+    "svg", "xhtml", "sql", "php", "go", "txt", "text", "log",
+];
 
 /// Arquivo recebido na abertura do processo, aguardando o front.
 #[derive(Default)]
@@ -133,6 +140,10 @@ mod tests {
         assert!(is_supported_document(Path::new("C:/docs/Artigo.TEX")));
         assert!(is_supported_document(Path::new("notas.markdown")));
         assert!(is_supported_document(Path::new("rascunho.txt")));
+        assert!(is_supported_document(Path::new("aula.py")));
+        assert!(is_supported_document(Path::new("Programa.CS")));
+        assert!(is_supported_document(Path::new("pagina.html")));
+        assert!(is_supported_document(Path::new("main.rs")));
         assert!(!is_supported_document(Path::new("foto.png")));
         assert!(!is_supported_document(Path::new("programa.exe")));
         assert!(!is_supported_document(Path::new("sem-extensao")));

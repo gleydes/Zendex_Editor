@@ -23,26 +23,34 @@ sequência, cada uma entregue como PR para revisão e merge.
 - **Versão sincronizada**: `package.json` e o cache do service worker
   na mesma versão, com teste garantindo a sincronia.
 
-## Fase 2 — Núcleo do editor
+## Fase 2 — Núcleo do editor (esta entrega, v0.5.0)
 
-- **CodeMirror 6** no lugar do textarea puro: syntax highlighting,
-  numeração de linhas, dobra de código, busca/substituição de verdade
-  e histórico de desfazer íntegro (as inserções da toolbar hoje quebram
-  o undo do navegador).
-- **Editor multi-linguagem, estilo Sublime**: além de Markdown e LaTeX,
-  abrir e editar HTML, Python, C, C++, C#, JavaScript/TypeScript, Java,
-  Rust e outras linguagens, com os pacotes de linguagem do CodeMirror
-  carregados sob demanda (só a linguagem do arquivo aberto entra no
-  bundle da sessão). Para código, o painel lateral vira saída/estrutura
-  conforme a linguagem; preview renderizado continua para Markdown,
-  LaTeX e HTML.
-- **Rolagem sincronizada** entre editor e preview.
-- **Pipeline de renderização** no lugar das regex atuais
-  (remark/rehype + KaTeX), corrigindo os casos frágeis conhecidos:
-  aninhamento em LaTeX, `$$` versus `$`, preço em dólar virando fórmula
-  no Markdown, highlight de blocos de código, sumário com âncoras.
-- Quebrar o `App.tsx` monolítico em módulos (documento, arquivos,
-  menus, atalhos).
+- **CodeMirror 6** no lugar do textarea puro: syntax highlighting com
+  tema ZendeX claro/escuro, numeração de linhas, dobra de código,
+  parênteses correspondentes e fechamento automático, indentação,
+  busca/substituição, seleção múltipla e histórico de desfazer íntegro
+  (as inserções da toolbar e do menu Editar são transações do editor).
+- **Editor multi-linguagem, estilo Sublime**: Markdown, LaTeX, HTML,
+  CSS, JavaScript, TypeScript/TSX, Python, C, C++, C#, Java, Rust,
+  JSON, XML, SQL, PHP, Go e texto. Cada suporte de sintaxe é um chunk
+  carregado sob demanda; a linguagem é detectada pela extensão ao abrir
+  (web, PWA, desktop, associação e arrastar-e-soltar) e pode ser trocada
+  no menu Exibir ou na barra de status. Markdown/LaTeX mantêm preview,
+  PDF limpo e cabeçalho/rodapé; HTML tem preview em iframe isolado, sem
+  executar scripts; código abre só no editor.
+- **Slots de documento**: Markdown, LaTeX e código têm conteúdo, nome e
+  estado de alterações próprios, com migração do autosave antigo sem
+  perda. Salvar nunca grava um slot no arquivo de outro.
+- **Rolagem sincronizada** editor ↔ preview (Markdown/LaTeX, desligável
+  no menu Exibir) e **highlight nos blocos de código** do preview/PDF
+  (highlight.js sob demanda, sanitização DOMPurify mantida).
+- Associação de extensões de código no desktop Tauri, com a mesma lista
+  validada no Rust.
+
+Ficaram para depois, de propósito: o pipeline de renderização novo
+(remark/rehype) e a quebra do `App.tsx` em módulos — o comportamento do
+preview/PDF foi preservado nesta fase para a troca do editor ser
+revisável isoladamente.
 
 ## Fase 3 — Produto
 
@@ -56,12 +64,12 @@ sequência, cada uma entregue como PR para revisão e merge.
 - Revisão de acessibilidade (rótulos nos botões de ícone, foco visível,
   contraste) e do PWA (estratégia de cache com Workbox ou equivalente).
 
-## Desktop — Tauri implementado (v0.4.0), aguardando primeiro build Windows
+## Desktop — Tauri implementado e validado no Windows (v0.4.0)
 
-Fato registrado: a versão desktop atual é um **executável Electron
-gerado fora deste repositório** (não há Electron nem Tauri no repo) e a
-abertura leva **quase 1 minuto**. O usuário aprovou migrar o desktop
-para **Tauri** depois da Fase 1, reaproveitando este front-end:
+Fato registrado: a versão desktop anterior era um **executável Electron
+gerado fora deste repositório** e a abertura levava **quase 1 minuto**.
+O usuário aprovou migrar o desktop para **Tauri** depois da Fase 1,
+reaproveitando este front-end:
 
 - **Instalador NSIS** e **versão portable** (executável único), ambos
   com binário pequeno (poucos MB, usando o WebView do sistema em vez de
@@ -81,7 +89,7 @@ desde que o front não mude de forma incompatível no meio do caminho.
 Estado: a casca Tauri 2 foi implementada em `src-tauri/` (instalador NSIS
 em pt-BR, portable, associação de extensões, instância única,
 abrir/salvar nativos, arrastar-e-soltar), com a camada
-`src/lib/desktop.ts` no front e o guia completo em `docs/desktop.md` —
-incluindo o conteúdo do workflow de release para adicionar pelo site do
-GitHub. Falta o primeiro build no Windows (local ou pelo workflow) para
-medir tamanho/startup reais e aposentar o Electron de vez.
+`src/lib/desktop.ts` no front e o guia completo em `docs/desktop.md`.
+O primeiro build Windows local foi feito e o usuário confirmou que roda
+muito mais rápido que o Electron. Na Fase 2 a associação passou a cobrir
+também as extensões de código.

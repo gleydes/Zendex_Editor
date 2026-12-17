@@ -1,6 +1,4 @@
-import { useState, useCallback } from 'react';
-
-const DEFAULT_LATEX = `\\documentclass{article}
+export const DEFAULT_LATEX = `\\documentclass{article}
 \\usepackage[utf8]{inputenc}
 \\usepackage{amsmath}
 \\usepackage{amssymb}
@@ -57,58 +55,3 @@ O \\LaTeX{} é uma ferramenta poderosa para documentação científica.
 
 \\end{document}
 `;
-
-export function useLatex(initialContent?: string) {
-  const [content, setContent] = useState(initialContent ?? DEFAULT_LATEX);
-
-  const insertText = useCallback((text: string) => {
-    const textarea = document.getElementById('latex-editor') as HTMLTextAreaElement;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const newContent = content.substring(0, start) + text + content.substring(end);
-    
-    setContent(newContent);
-    
-    setTimeout(() => {
-      textarea.focus();
-      const newPos = start + text.length;
-      textarea.setSelectionRange(newPos, newPos);
-    }, 0);
-  }, [content]);
-
-  const wrapSelection = useCallback((before: string, after: string) => {
-    const textarea = document.getElementById('latex-editor') as HTMLTextAreaElement;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selected = content.substring(start, end);
-    const newContent = content.substring(0, start) + before + selected + after + content.substring(end);
-    
-    setContent(newContent);
-    
-    setTimeout(() => {
-      textarea.focus();
-      if (selected.length > 0) {
-        textarea.setSelectionRange(start + before.length, start + before.length + selected.length);
-      } else {
-        const newPos = start + before.length;
-        textarea.setSelectionRange(newPos, newPos);
-      }
-    }, 0);
-  }, [content]);
-
-  const lineCount = content.split('\n').length;
-  const charCount = content.length;
-
-  return {
-    content,
-    setContent,
-    insertText,
-    wrapSelection,
-    lineCount,
-    charCount,
-  };
-}

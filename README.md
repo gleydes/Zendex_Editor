@@ -1,6 +1,7 @@
 # ZendeX Editor
 
-Editor de **Markdown** e **LaTeX** com preview em tempo real, feito em
+Editor de **Markdown**, **LaTeX**, **HTML** e **código** (Python, C, C++,
+C#, Java, Rust e mais), com preview em tempo real para documentos, feito em
 React + TypeScript + Vite + Tailwind CSS. Funciona no navegador, pode ser
 **instalado como aplicativo (PWA)** com uso offline depois da primeira
 visita e tem **versão desktop Windows (Tauri 2)** com instalador e
@@ -9,23 +10,36 @@ portable leves — ver [`docs/desktop.md`](docs/desktop.md).
 ## Funcionalidades
 
 - **Menu clássico de editor**: Arquivo, Editar, Exibir e Ajuda.
-  - *Arquivo*: Novo, Abrir..., Salvar, Salvar como..., Fechar documento,
-    Exportar (.md/.tex conforme o modo), Gerar PDF..., Cabeçalho e
-    rodapé... e, quando o navegador oferece, Instalar aplicativo.
-  - *Editar*: Desfazer, Refazer, Recortar, Copiar, Colar, Selecionar tudo
-    e Buscar...
-  - *Exibir*: Editor / Dividido / Preview, Markdown / LaTeX e tema escuro.
+  - *Arquivo*: Novo (Markdown, LaTeX ou código), Abrir..., Salvar, Salvar
+    como..., Fechar documento, Exportar na extensão atual, Gerar PDF...
+    e Cabeçalho e rodapé... (documentos Markdown/LaTeX) e, quando o
+    navegador oferece, Instalar aplicativo.
+  - *Editar*: Desfazer, Refazer, Recortar, Copiar, Colar, Selecionar tudo,
+    Buscar... e Buscar e substituir...
+  - *Exibir*: Editor / Dividido / Preview, rolagem sincronizada, linguagem
+    do editor e tema escuro.
   - *Ajuda*: atalhos de teclado e sobre o ZendeX.
-- **Abrir e salvar de verdade**: aceita `.md`, `.markdown`, `.tex` e `.txt`
-  (o modo troca sozinho conforme a extensão). Em navegadores com a
+- **Editor CodeMirror 6 multi-linguagem** (estilo Sublime): highlight,
+  linhas numeradas, dobra de código, parênteses correspondentes,
+  busca/substituição, seleção múltipla e histórico de desfazer íntegro
+  (inclusive das inserções da toolbar). Linguagens: Markdown, LaTeX,
+  HTML, CSS, JavaScript, TypeScript/TSX, Python, C, C++, C#, Java, Rust,
+  JSON, XML, SQL, PHP, Go e texto — cada suporte de sintaxe é carregado
+  sob demanda. A linguagem é detectada pela extensão e pode ser trocada
+  no menu Exibir ou na barra de status.
+- **Abrir e salvar de verdade**: aceita documentos e código nas extensões
+  acima (a linguagem troca sozinha conforme a extensão). Em navegadores com a
   File System Access API (Chrome/Edge), o arquivo aberto é salvo **no mesmo
   arquivo**; nos demais, salvar baixa o arquivo com o nome atual.
 - **Nome do documento e indicador de alterações** (●) no cabeçalho e na
   barra de status, com confirmação antes de descartar alterações não salvas.
-- **Salvamento automático no navegador** (`localStorage`): conteúdo Markdown
-  e LaTeX, nome do arquivo, modo, vista e tema são restaurados ao recarregar.
-- **Preview em tempo real**: Markdown com GitHub Flavored Markdown e fórmulas
-  LaTeX renderizadas com KaTeX nos dois modos.
+- **Salvamento automático no navegador** (`localStorage`): os buffers de
+  Markdown, LaTeX e código, nomes, linguagem, vista, rolagem sincronizada
+  e tema são restaurados ao recarregar (autosave antigo é migrado).
+- **Preview em tempo real**: Markdown com GitHub Flavored Markdown, fórmulas
+  KaTeX, highlight nos blocos de código e **rolagem sincronizada** com o
+  editor; LaTeX renderizado; HTML em iframe isolado, sem executar scripts
+  do arquivo aberto. Arquivos de código abrem só no editor.
 - **Gerar PDF limpo, estilo Notion** (Arquivo → Gerar PDF... ou Ctrl+P):
   o PDF traz só o documento renderizado — sem menu, editor ou tema escuro —,
   em página A4 com margens confortáveis, tipografia limpa e texto
@@ -42,15 +56,15 @@ portable leves — ver [`docs/desktop.md`](docs/desktop.md).
 - **PWA instalável**: manifest + service worker próprios, sem plugin extra.
 - **Desktop Windows (Tauri 2)**: instalador NSIS em português e executável
   portable de poucos MB (WebView2 do sistema, sem Chromium embutido),
-  associação de `.md`/`.markdown`/`.tex`/`.txt`, instância única,
+  associação de documentos e extensões de código, instância única,
   abrir/salvar nativos e arrastar-e-soltar. Detalhes, pré-requisitos e o
   workflow de release em [`docs/desktop.md`](docs/desktop.md).
 - **Preview seguro**: o HTML renderizado é sanitizado (DOMPurify) e o
   KaTeX roda com `trust: false` — abrir documento de terceiro não
   executa script na página.
-- **Carregamento sob demanda**: o KaTeX (e suas fontes) só é baixado
-  quando o documento tem fórmula; documento de texto puro abre mais
-  leve.
+- **Carregamento sob demanda**: KaTeX só quando há fórmula, highlight do
+  preview só quando há bloco de código, e o suporte de sintaxe de cada
+  linguagem só quando ela é aberta.
 
 ### Atalhos
 
@@ -59,8 +73,11 @@ portable leves — ver [`docs/desktop.md`](docs/desktop.md).
 | Ctrl+O | Abrir documento |
 | Ctrl+S | Salvar |
 | Ctrl+Shift+S | Salvar como |
-| Ctrl+P | Gerar PDF |
-| Ctrl+F | Buscar no documento |
+| Ctrl+P | Gerar PDF (Markdown/LaTeX) |
+| Ctrl+F | Buscar no editor |
+| Ctrl+H | Buscar e substituir |
+| Ctrl+/ | Comentar/descomentar linha |
+| Alt+clique | Cursor adicional |
 | Ctrl+B / Ctrl+I | Negrito / itálico (Markdown) |
 | Ctrl+Z / Ctrl+Y | Desfazer / refazer |
 | Esc | Fechar menu ou janela |
@@ -146,19 +163,24 @@ src/
   App.tsx                 # documento, menus, atalhos, autosave, instalação PWA
   components/
     MenuBar.tsx           # barra de menus Arquivo/Editar/Exibir/Ajuda
-    Editor.tsx            # textarea Markdown
+    CodeEditor.tsx        # CodeMirror 6 (tema ZendeX, linguagens sob demanda)
+    Editor.tsx            # painel Markdown sobre o CodeEditor
     Preview.tsx           # painel de preview Markdown (tela)
     DocumentContent.tsx   # documento renderizado (preview + PDF)
     HeaderFooterModal.tsx # gerador de cabeçalho/rodapé do PDF
     Toolbar.tsx           # formatação Markdown
-    LatexEditor.tsx       # textarea LaTeX
+    LatexEditor.tsx       # painel LaTeX sobre o CodeEditor
+    HtmlPreview.tsx       # preview HTML em iframe isolado (sem scripts)
     LatexPreview.tsx      # painel de preview LaTeX (tela)
     LatexToolbar.tsx      # símbolos e estruturas LaTeX
-    StatusBar.tsx         # arquivo, estado salvo, contadores, exportar
+    StatusBar.tsx         # arquivo, estado, contadores, linguagem, exportar
   hooks/
-    useMarkdown.ts
-    useLatex.ts
+    useMarkdown.ts        # documento Markdown padrão
+    useLatex.ts           # documento LaTeX padrão
   lib/
+    languages.ts          # registro de linguagens (detecção + loaders)
+    documentState.ts      # slots Markdown/LaTeX/código + migração do autosave
+    editorCommands.ts     # transações da toolbar/menu sobre o CodeMirror
     headerFooter.ts       # configuração e variáveis do cabeçalho/rodapé
     renderDocument.ts     # Markdown/LaTeX -> HTML sanitizado (DOMPurify)
     desktop.ts            # camada Tauri: abrir/salvar nativos (web intacta)

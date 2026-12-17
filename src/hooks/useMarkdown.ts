@@ -1,6 +1,4 @@
-import { useState, useCallback } from 'react';
-
-const DEFAULT_CONTENT = `# Bem-vindo ao Editor Markdown ✨
+export const DEFAULT_CONTENT = `# Bem-vindo ao Editor Markdown ✨
 
 Este é um **editor de texto Markdown** completo com preview em tempo real.
 
@@ -52,56 +50,3 @@ function hello() {
 
 Comece a editar para ver as mudanças no preview! 🚀
 `;
-
-export function useMarkdown(initialContent?: string) {
-  const [content, setContent] = useState(initialContent ?? DEFAULT_CONTENT);
-
-  const insertText = useCallback((before: string, after: string = '') => {
-    const textarea = document.getElementById('markdown-editor') as HTMLTextAreaElement;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = content.substring(start, end);
-    const newText = content.substring(0, start) + before + selectedText + after + content.substring(end);
-    
-    setContent(newText);
-    
-    // Restore cursor position
-    setTimeout(() => {
-      textarea.focus();
-      const newCursorPos = start + before.length + selectedText.length;
-      textarea.setSelectionRange(newCursorPos, newCursorPos);
-    }, 0);
-  }, [content]);
-
-  const insertLine = useCallback((prefix: string) => {
-    const textarea = document.getElementById('markdown-editor') as HTMLTextAreaElement;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const lineStart = content.lastIndexOf('\n', start - 1) + 1;
-    const newText = content.substring(0, lineStart) + prefix + content.substring(lineStart);
-    
-    setContent(newText);
-    
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(start + prefix.length, start + prefix.length);
-    }, 0);
-  }, [content]);
-
-  const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
-  const charCount = content.length;
-  const lineCount = content.split('\n').length;
-
-  return {
-    content,
-    setContent,
-    insertText,
-    insertLine,
-    wordCount,
-    charCount,
-    lineCount,
-  };
-}

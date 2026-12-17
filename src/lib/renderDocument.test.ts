@@ -1,6 +1,8 @@
+import hljs from 'highlight.js/lib/common';
 import katex from 'katex';
 import { describe, expect, it } from 'vitest';
 import {
+  hasCodeFence,
   hasMath,
   renderLatex,
   renderMarkdown,
@@ -149,5 +151,37 @@ describe('hasMath (carga sob demanda do KaTeX)', () => {
     expect(hasMath('markdown', 'só texto, sem fórmula')).toBe(false);
     expect(hasMath('latex', '\\begin{equation}x\\end{equation}')).toBe(true);
     expect(hasMath('latex', '\\section{Sem fórmula}')).toBe(false);
+  });
+});
+
+
+describe('highlight de blocos de código', () => {
+  it('detecta bloco cercado para carregar o highlight sob demanda', () => {
+    expect(hasCodeFence('```python\nprint(1)\n```')).toBe(true);
+    expect(hasCodeFence('texto `inline` só')).toBe(false);
+  });
+
+  it('bloco com linguagem ganha spans hljs e segue sanitizado', () => {
+    const html = renderMarkdown(
+      ['```python', 'def aula():', '    return "<script>"', '```'].join('\n'),
+      katexLike,
+      hljs,
+    );
+    expect(html).toContain('hljs language-python');
+    expect(html).toContain('hljs-keyword');
+    expect(html).not.toContain('<script>');
+  });
+
+  it('sem highlighter ou linguagem desconhecida, bloco escapado', () => {
+    const semHighlight = renderMarkdown('```python\nprint(1)\n```', katexLike);
+    expect(semHighlight).toContain('language-python');
+    expect(semHighlight).not.toContain('hljs-keyword');
+    const desconhecida = renderMarkdown(
+      '```linguagem-inventada\n<b>x</b>\n```',
+      katexLike,
+      hljs,
+    );
+    expect(desconhecida).not.toContain('<b>x</b>');
+    expect(desconhecida).toContain('&lt;b&gt;');
   });
 });
