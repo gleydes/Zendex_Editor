@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Sigma,
   Pi,
-  Infinity,
   ChevronDown,
   Grid3x3,
   FunctionSquare,

@@ -1,4 +1,6 @@
-/* Service worker do ZendeX Editor — cache simples, sem dependências. */
+/* Service worker do ZendeX Editor — cache simples, sem dependências.
+ * A versão no nome do cache acompanha o package.json (há um teste que
+ * garante a sincronia): subir a versão invalida o cache do PWA. */
 const CACHE = 'zendex-editor-v0.3.0';
 const APP_SHELL = [
   './',

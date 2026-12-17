@@ -38,6 +38,12 @@ React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
 - **Barras de ferramentas** de formatação Markdown e de símbolos/estruturas
   LaTeX, contadores de linhas/palavras/caracteres e tema claro/escuro.
 - **PWA instalável**: manifest + service worker próprios, sem plugin extra.
+- **Preview seguro**: o HTML renderizado é sanitizado (DOMPurify) e o
+  KaTeX roda com `trust: false` — abrir documento de terceiro não
+  executa script na página.
+- **Carregamento sob demanda**: o KaTeX (e suas fontes) só é baixado
+  quando o documento tem fórmula; documento de texto puro abre mais
+  leve.
 
 ### Atalhos
 
@@ -57,14 +63,19 @@ React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
 
 ## Como rodar
 
-Pré-requisito: Node.js 18+.
+Pré-requisito: Node.js 20+.
 
 ```bash
 npm install     # instala as dependências
 npm run dev     # desenvolvimento, em http://localhost:3000
 npm run build   # build de produção em dist/
 npm run typecheck
+npm run lint    # ESLint
+npm test        # testes unitários (Vitest)
 ```
+
+O CI (`.github/workflows/ci.yml`) roda typecheck, lint, testes e build
+a cada push na `main` e em todo pull request.
 
 Para testar o build (necessário para o PWA, pois o service worker só é
 registrado em produção):
@@ -114,9 +125,10 @@ Assets (SVG com a arte embutida, recortados das artes originais):
 | `public/brand/logo-zendex-dark.svg` | Logo para fundo escuro (cabeçalho no tema escuro) |
 | `public/brand/logo-zendex-light.svg` | Logo para fundo claro (cabeçalho no tema claro) |
 
-Ao trocar qualquer arte, suba a versão do cache em `public/sw.js`
-(`CACHE = 'zendex-editor-vX.Y.Z'`) para os aparelhos já instalados pegarem
-os arquivos novos.
+Ao trocar qualquer arte, suba a versão em `package.json` **e** a do
+cache em `public/sw.js` (`CACHE = 'zendex-editor-vX.Y.Z'`, mesma versão)
+para os aparelhos já instalados pegarem os arquivos novos. Há um teste
+que falha se as duas versões dessincronizarem.
 
 ## Estrutura
 
@@ -139,12 +151,14 @@ src/
     useLatex.ts
   lib/
     headerFooter.ts       # configuração e variáveis do cabeçalho/rodapé
+    renderDocument.ts     # Markdown/LaTeX -> HTML sanitizado (DOMPurify)
 public/
   manifest.webmanifest    # manifesto do PWA
   sw.js                   # service worker (cache do app, uso offline)
   icons/                  # ícone do app (Z Variação 3)
   brand/                  # logos ZendeX (fundo escuro/claro)
 docs/
+  roadmap.md              # fases de evolução e decisão do desktop (Tauri)
   identidade-visual.md    # documento da marca
   brand/                  # brand boards de referência
 ```
