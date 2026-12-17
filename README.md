@@ -8,8 +8,8 @@ React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
 
 - **Menu clássico de editor**: Arquivo, Editar, Exibir e Ajuda.
   - *Arquivo*: Novo, Abrir..., Salvar, Salvar como..., Fechar documento,
-    Exportar (.md/.tex conforme o modo), Imprimir e, quando o navegador
-    oferece, Instalar aplicativo.
+    Exportar (.md/.tex conforme o modo), Exportar PDF... e, quando o
+    navegador oferece, Instalar aplicativo.
   - *Editar*: Desfazer, Refazer, Recortar, Copiar, Colar, Selecionar tudo
     e Buscar...
   - *Exibir*: Editor / Dividido / Preview, Markdown / LaTeX e tema escuro.
@@ -24,6 +24,10 @@ React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
   e LaTeX, nome do arquivo, modo, vista e tema são restaurados ao recarregar.
 - **Preview em tempo real**: Markdown com GitHub Flavored Markdown e fórmulas
   LaTeX renderizadas com KaTeX nos dois modos.
+- **Exportar PDF limpo, estilo Notion** (Arquivo → Exportar PDF... ou Ctrl+P):
+  o PDF traz só o documento renderizado — sem menu, editor ou tema escuro —,
+  em página A4 com margens confortáveis, tipografia limpa e texto
+  selecionável. O nome sugerido do arquivo é o nome do documento.
 - **Barras de ferramentas** de formatação Markdown e de símbolos/estruturas
   LaTeX, contadores de linhas/palavras/caracteres e tema claro/escuro.
 - **PWA instalável**: manifest + service worker próprios, sem plugin extra.
@@ -35,7 +39,7 @@ React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
 | Ctrl+O | Abrir documento |
 | Ctrl+S | Salvar |
 | Ctrl+Shift+S | Salvar como |
-| Ctrl+P | Imprimir |
+| Ctrl+P | Exportar PDF |
 | Ctrl+F | Buscar no documento |
 | Ctrl+B / Ctrl+I | Negrito / itálico (Markdown) |
 | Ctrl+Z / Ctrl+Y | Desfazer / refazer |
@@ -115,10 +119,11 @@ src/
   components/
     MenuBar.tsx           # barra de menus Arquivo/Editar/Exibir/Ajuda
     Editor.tsx            # textarea Markdown
-    Preview.tsx           # preview Markdown + KaTeX
+    Preview.tsx           # painel de preview Markdown (tela)
+    DocumentContent.tsx   # documento renderizado (preview + PDF)
     Toolbar.tsx           # formatação Markdown
     LatexEditor.tsx       # textarea LaTeX
-    LatexPreview.tsx      # preview LaTeX
+    LatexPreview.tsx      # painel de preview LaTeX (tela)
     LatexToolbar.tsx      # símbolos e estruturas LaTeX
     StatusBar.tsx         # arquivo, estado salvo, contadores, exportar
   hooks/
