@@ -11,6 +11,8 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 import { indentWithTab } from '@codemirror/commands';
 import { languageById, type LanguageId } from '../lib/languages';
+import { languagePalette } from '../lib/languageColors';
+import { DEFAULT_FONT_SIZE } from '../lib/zoom';
 import { createEditorHandle, type EditorHandle } from '../lib/editorCommands';
 
 /**
@@ -40,21 +42,32 @@ interface CodeEditorProps {
   value: string;
   language: LanguageId;
   darkMode: boolean;
-  documentKey: number;
+  documentKey: string | number;
   ariaLabel: string;
   placeholderText?: string;
   onChange: (value: string) => void;
   onReady?: (handle: EditorHandle | null) => void;
   onScrollRatio?: (ratio: number) => void;
   onCursorChange?: (position: CursorPosition) => void;
+  /** Tamanho da fonte do editor (zoom, Fase 3). */
+  fontSize?: number;
+  /** Ctrl+roda sobre o editor: deltaY do evento wheel. */
+  onZoomWheel?: (deltaY: number) => void;
+  /** Arquivos colados/arrastados (imagem embutida ou abrir documento). */
+  onFiles?: (files: File[]) => void;
 }
 
-function zendexTheme(dark: boolean): Extension {
+function zendexTheme(
+  dark: boolean,
+  language: LanguageId,
+  fontSize: number,
+): Extension {
+  const palette = languagePalette(language, dark);
   const theme = EditorView.theme(
     {
       '&': {
         height: '100%',
-        fontSize: '14px',
+        fontSize: `${fontSize}px`,
         backgroundColor: dark ? '#1a1a22' : '#ffffff',
         color: dark ? '#e8e8f0' : '#1f2937',
       },
@@ -65,7 +78,7 @@ function zendexTheme(dark: boolean): Extension {
         overflow: 'auto',
       },
       '.cm-content': {
-        caretColor: '#00f0ff',
+        caretColor: palette.accent,
         padding: '16px 0 40vh 0',
       },
       '.cm-line': { padding: '0 16px 0 8px' },
@@ -79,9 +92,9 @@ function zendexTheme(dark: boolean): Extension {
       },
       '.cm-activeLineGutter': {
         backgroundColor: dark ? 'rgba(0, 240, 255, 0.08)' : 'rgba(0, 200, 224, 0.1)',
-        color: dark ? '#00f0ff' : '#0891b2',
+        color: palette.accent,
       },
-      '&.cm-focused .cm-cursor': { borderLeftColor: '#00f0ff' },
+      '&.cm-focused .cm-cursor': { borderLeftColor: palette.accent },
       '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection':
         {
           backgroundColor: dark
@@ -131,19 +144,19 @@ function zendexTheme(dark: boolean): Extension {
   const highlight = HighlightStyle.define([
     {
       tag: [tags.keyword, tags.controlKeyword, tags.operatorKeyword],
-      color: dark ? '#c084fc' : '#9333ea',
+      color: palette.keyword,
     },
     {
       tag: [tags.string, tags.special(tags.string), tags.regexp],
-      color: dark ? '#7ee8c7' : '#047857',
+      color: palette.string,
     },
     {
       tag: [tags.number, tags.bool, tags.null, tags.atom],
-      color: dark ? '#fbbf24' : '#b45309',
+      color: palette.number,
     },
     {
       tag: [tags.comment, tags.lineComment, tags.blockComment],
-      color: dark ? '#6b6b82' : '#94a3b8',
+      color: palette.comment,
       fontStyle: 'italic',
     },
     {
@@ -152,34 +165,34 @@ function zendexTheme(dark: boolean): Extension {
         tags.function(tags.propertyName),
         tags.macroName,
       ],
-      color: dark ? '#00f0ff' : '#0891b2',
+      color: palette.function,
     },
     {
       tag: [tags.typeName, tags.className, tags.namespace],
-      color: dark ? '#93c5fd' : '#2563eb',
+      color: palette.type,
     },
     {
       tag: [tags.tagName, tags.angleBracket],
-      color: dark ? '#f472b6' : '#db2777',
+      color: palette.tag,
     },
     {
       tag: [tags.attributeName, tags.propertyName],
-      color: dark ? '#a5b4fc' : '#4f46e5',
+      color: palette.attribute,
     },
     {
       tag: [tags.heading, tags.strong],
-      color: dark ? '#e8e8f0' : '#111827',
+      color: palette.heading,
       fontWeight: '700',
     },
     { tag: tags.emphasis, fontStyle: 'italic' },
     {
       tag: [tags.link, tags.url],
-      color: dark ? '#00f0ff' : '#0891b2',
+      color: palette.link,
       textDecoration: 'underline',
     },
     {
       tag: [tags.meta, tags.processingInstruction, tags.escape],
-      color: dark ? '#c084fc' : '#9333ea',
+      color: palette.meta,
     },
     { tag: tags.invalid, color: '#f87171' },
   ]);
@@ -198,6 +211,9 @@ export function CodeEditor({
   onReady,
   onScrollRatio,
   onCursorChange,
+  fontSize = DEFAULT_FONT_SIZE,
+  onZoomWheel,
+  onFiles,
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -205,11 +221,11 @@ export function CodeEditor({
   const themeCompartment = useRef(new Compartment());
   const wrapCompartment = useRef(new Compartment());
   // Callbacks sempre atuais sem recriar o editor.
-  const callbacksRef = useRef({ onChange, onScrollRatio, onCursorChange });
-  const initialRef = useRef({ value, language, darkMode, placeholderText });
+  const callbacksRef = useRef({ onChange, onScrollRatio, onCursorChange, onZoomWheel, onFiles });
+  const initialRef = useRef({ value, language, darkMode, placeholderText, fontSize });
   useEffect(() => {
-    callbacksRef.current = { onChange, onScrollRatio, onCursorChange };
-    initialRef.current = { value, language, darkMode, placeholderText };
+    callbacksRef.current = { onChange, onScrollRatio, onCursorChange, onZoomWheel, onFiles };
+    initialRef.current = { value, language, darkMode, placeholderText, fontSize };
   });
 
   // Criação/recriação do editor (documento novo = histórico zerado).
@@ -227,7 +243,9 @@ export function CodeEditor({
           basicSetup,
           keymap.of([indentWithTab]),
           languageCompartment.current.of([]),
-          themeCompartment.current.of(zendexTheme(initial.darkMode)),
+          themeCompartment.current.of(
+            zendexTheme(initial.darkMode, initial.language, initial.fontSize),
+          ),
           wrapCompartment.current.of(
             def.lineWrapping ? EditorView.lineWrapping : [],
           ),
@@ -271,6 +289,28 @@ export function CodeEditor({
             }
           }),
           EditorView.domEventHandlers({
+            // Ctrl+roda: zoom da fonte, sem rolar o documento nem
+            // disparar a rolagem sincronizada.
+            wheel: (event) => {
+              if (!event.ctrlKey && !event.metaKey) return false;
+              event.preventDefault();
+              callbacksRef.current.onZoomWheel?.(event.deltaY);
+              return true;
+            },
+            paste: (event) => {
+              const files = Array.from(event.clipboardData?.files ?? []);
+              if (files.length === 0) return false;
+              event.preventDefault();
+              callbacksRef.current.onFiles?.(files);
+              return true;
+            },
+            drop: (event) => {
+              const files = Array.from(event.dataTransfer?.files ?? []);
+              if (files.length === 0) return false;
+              event.preventDefault();
+              callbacksRef.current.onFiles?.(files);
+              return true;
+            },
             scroll: (_event, editorView) => {
               const el = editorView.scrollDOM;
               const max = el.scrollHeight - el.clientHeight;
@@ -335,14 +375,17 @@ export function CodeEditor({
     };
   }, [language, documentKey]);
 
-  // Tema claro/escuro.
+  // Tema claro/escuro + cores da linguagem + zoom: recolore na hora
+  // ao trocar de linguagem, sem recriar o editor.
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
     view.dispatch({
-      effects: themeCompartment.current.reconfigure(zendexTheme(darkMode)),
+      effects: themeCompartment.current.reconfigure(
+        zendexTheme(darkMode, language, fontSize),
+      ),
     });
-  }, [darkMode, documentKey]);
+  }, [darkMode, language, fontSize, documentKey]);
 
   return (
     <div

@@ -10,14 +10,15 @@ portable leves — ver [`docs/desktop.md`](docs/desktop.md).
 ## Funcionalidades
 
 - **Menu clássico de editor**: Arquivo, Editar, Exibir e Ajuda.
-  - *Arquivo*: Novo (Markdown, LaTeX ou código), Abrir..., Salvar, Salvar
-    como..., Fechar documento, Exportar na extensão atual, Gerar PDF...
-    e Cabeçalho e rodapé... (documentos Markdown/LaTeX) e, quando o
+  - *Arquivo*: Novo (Markdown, LaTeX ou código), Novo a partir de
+    modelo..., Abrir... (vários arquivos), Salvar, Salvar como..., Fechar
+    aba, Exportar na extensão atual, Exportar HTML..., Gerar PDF... e
+    Cabeçalho e rodapé... (documentos Markdown/LaTeX) e, quando o
     navegador oferece, Instalar aplicativo.
   - *Editar*: Desfazer, Refazer, Recortar, Copiar, Colar, Selecionar tudo,
     Buscar... e Buscar e substituir...
-  - *Exibir*: Editor / Dividido / Preview, rolagem sincronizada, linguagem
-    do editor e tema escuro.
+  - *Exibir*: Editor / Dividido / Preview, sumário, rolagem sincronizada,
+    zoom, linguagem do editor e tema escuro.
   - *Ajuda*: atalhos de teclado e sobre o ZendeX.
 - **Editor CodeMirror 6 multi-linguagem** (estilo Sublime): highlight,
   linhas numeradas, dobra de código, parênteses correspondentes,
@@ -31,11 +32,34 @@ portable leves — ver [`docs/desktop.md`](docs/desktop.md).
   acima (a linguagem troca sozinha conforme a extensão). Em navegadores com a
   File System Access API (Chrome/Edge), o arquivo aberto é salvo **no mesmo
   arquivo**; nos demais, salvar baixa o arquivo com o nome atual.
-- **Nome do documento e indicador de alterações** (●) no cabeçalho e na
-  barra de status, com confirmação antes de descartar alterações não salvas.
-- **Salvamento automático no navegador** (`localStorage`): os buffers de
-  Markdown, LaTeX e código, nomes, linguagem, vista, rolagem sincronizada
-  e tema são restaurados ao recarregar (autosave antigo é migrado).
+- **Múltiplos documentos em abas**: abra vários arquivos, arraste para
+  reordenar, feche no × ou com clique do meio, alterne com Ctrl+Tab. Cada
+  aba tem conteúdo, nome, linguagem, alterações (●) e destino de
+  salvamento próprios — salvar nunca grava no arquivo de outra aba, e
+  fechar aba com alterações pede confirmação. No desktop, abrir um
+  arquivo já aberto foca a aba dele.
+- **Salvamento automático**: as abas ficam no **IndexedDB** (sem o teto
+  de ~5 MB do `localStorage`) e as preferências (vista, tema, zoom,
+  sumário) no `localStorage`; tudo é restaurado ao recarregar, e o
+  autosave das versões anteriores é migrado sem perda.
+- **Zoom com Ctrl+roda do mouse** sobre o editor ou sobre o preview
+  (cada painel com o seu zoom, persistido), além de Ctrl++/Ctrl+-/Ctrl+0
+  e indicador clicável na barra de status.
+- **Cores conforme a linguagem**: cada linguagem tem cor-assinatura
+  própria no highlight e nos detalhes da interface (ponto da aba ativa,
+  barra de status, seletor). Trocar de linguagem recolore na hora:
+
+  | Linguagem | Cor | Linguagem | Cor |
+  | --- | --- | --- | --- |
+  | Markdown | ciano ZendeX `#00c8e0` | C# | roxo `#9b4f96` |
+  | LaTeX | roxo ZendeX `#a855f7` | Java | laranja `#ed8b00` |
+  | HTML | vermelho-laranja `#e34c26` | Rust | laranja ferrugem `#dea584` |
+  | CSS | azul `#2965f1` | JSON | âmbar `#f59e0b` |
+  | JavaScript | amarelo `#f7df1e` | XML | laranja `#f16529` |
+  | TypeScript | azul `#3178c6` | SQL | azul-petróleo `#00758f` |
+  | Python | azul `#3776ab` (+ amarelo) | PHP | índigo `#777bb4` |
+  | C | índigo `#5c6bc0` | Go | ciano `#00add8` |
+  | C++ | azul `#00599c` | Texto | cinza `#8a8a9e` |
 - **Preview em tempo real**: Markdown com GitHub Flavored Markdown, fórmulas
   KaTeX, highlight nos blocos de código e **rolagem sincronizada** com o
   editor; LaTeX renderizado; HTML em iframe isolado, sem executar scripts
@@ -51,6 +75,18 @@ portable leves — ver [`docs/desktop.md`](docs/desktop.md).
   Simples, Limpar) e pré-visualização da página. Os campos aceitam as
   variáveis `{titulo}`, `{arquivo}`, `{data}` e `{modo}`, substituídas na
   geração. A configuração fica salva no navegador.
+- **Imagens embutidas**: cole (Ctrl+V) ou arraste uma imagem para o
+  Markdown/HTML e ela entra no documento como data URI (PNG/JPEG/GIF/WebP,
+  até 2 MB), saindo completa no preview, no PDF e no HTML exportado.
+- **Exportar HTML** (Arquivo → Exportar HTML...): arquivo único e
+  autossuficiente, com CSS embutido, imagens embutidas, fórmulas
+  renderizadas e highlight — sem JavaScript. (As fontes do KaTeX não são
+  embutidas; o navegador usa a serifada de reserva nas fórmulas.)
+- **Sumário automático** (Exibir → Sumário): títulos do Markdown/LaTeX
+  clicáveis, navegando editor e preview.
+- **Modelos** (Arquivo → Novo a partir de modelo...): artigo acadêmico,
+  relatório LaTeX, aula, prova/lista de exercícios, página HTML e
+  esqueletos Python/C#/C, em pt-BR.
 - **Barras de ferramentas** de formatação Markdown e de símbolos/estruturas
   LaTeX, contadores de linhas/palavras/caracteres e tema claro/escuro.
 - **PWA instalável**: manifest + service worker próprios, sem plugin extra.
@@ -70,7 +106,11 @@ portable leves — ver [`docs/desktop.md`](docs/desktop.md).
 
 | Atalho | Ação |
 | --- | --- |
-| Ctrl+O | Abrir documento |
+| Ctrl+O | Abrir documento(s) |
+| Ctrl+Tab / Ctrl+Shift+Tab | Próxima / anterior aba |
+| Ctrl+W | Fechar aba (desktop/PWA) |
+| Ctrl+roda do mouse | Zoom do editor ou do preview |
+| Ctrl++ / Ctrl+- / Ctrl+0 | Zoom do editor |
 | Ctrl+S | Salvar |
 | Ctrl+Shift+S | Salvar como |
 | Ctrl+P | Gerar PDF (Markdown/LaTeX) |
@@ -82,8 +122,8 @@ portable leves — ver [`docs/desktop.md`](docs/desktop.md).
 | Ctrl+Z / Ctrl+Y | Desfazer / refazer |
 | Esc | Fechar menu ou janela |
 
-> Ctrl+N (novo) e Ctrl+W (fechar) pertencem ao navegador e não podem ser
-> interceptados pela página; use o menu Arquivo para essas ações.
+> No navegador, Ctrl+N e Ctrl+W podem pertencer ao próprio navegador e
+> não chegar à página; no desktop/PWA o Ctrl+W fecha a aba ativa.
 
 ## Como rodar
 

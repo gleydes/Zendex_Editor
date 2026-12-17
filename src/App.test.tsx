@@ -12,5 +12,8 @@ describe('App (smoke test)', () => {
     expect(await screen.findByLabelText('Editor Markdown')).toBeInTheDocument();
     expect(screen.getByLabelText('Linguagem do editor')).toBeInTheDocument();
     expect(screen.getAllByText('Código')[0]).toBeInTheDocument();
+    // Fase 3: barra de abas e indicador de zoom.
+    expect(screen.getByRole('tablist', { name: 'Documentos abertos' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Zoom do editor 100 por cento; clique para restaurar')).toBeInTheDocument();
   });
 });
