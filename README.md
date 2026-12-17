@@ -1,8 +1,10 @@
 # ZendeX Editor
 
 Editor de **Markdown** e **LaTeX** com preview em tempo real, feito em
-React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
-**instalado como aplicativo (PWA)**, com uso offline depois da primeira visita.
+React + TypeScript + Vite + Tailwind CSS. Funciona no navegador, pode ser
+**instalado como aplicativo (PWA)** com uso offline depois da primeira
+visita e tem **versão desktop Windows (Tauri 2)** com instalador e
+portable leves — ver [`docs/desktop.md`](docs/desktop.md).
 
 ## Funcionalidades
 
@@ -38,6 +40,11 @@ React + TypeScript + Vite + Tailwind CSS. Funciona no navegador e pode ser
 - **Barras de ferramentas** de formatação Markdown e de símbolos/estruturas
   LaTeX, contadores de linhas/palavras/caracteres e tema claro/escuro.
 - **PWA instalável**: manifest + service worker próprios, sem plugin extra.
+- **Desktop Windows (Tauri 2)**: instalador NSIS em português e executável
+  portable de poucos MB (WebView2 do sistema, sem Chromium embutido),
+  associação de `.md`/`.markdown`/`.tex`/`.txt`, instância única,
+  abrir/salvar nativos e arrastar-e-soltar. Detalhes, pré-requisitos e o
+  workflow de release em [`docs/desktop.md`](docs/desktop.md).
 - **Preview seguro**: o HTML renderizado é sanitizado (DOMPurify) e o
   KaTeX roda com `trust: false` — abrir documento de terceiro não
   executa script na página.
@@ -69,6 +76,8 @@ Pré-requisito: Node.js 20+.
 npm install     # instala as dependências
 npm run dev     # desenvolvimento, em http://localhost:3000
 npm run build   # build de produção em dist/
+npm run desktop:dev    # app desktop Tauri (requer Rust; ver docs/desktop.md)
+npm run desktop:build  # instalador NSIS + executável portable (Windows)
 npm run typecheck
 npm run lint    # ESLint
 npm test        # testes unitários (Vitest)
@@ -152,13 +161,16 @@ src/
   lib/
     headerFooter.ts       # configuração e variáveis do cabeçalho/rodapé
     renderDocument.ts     # Markdown/LaTeX -> HTML sanitizado (DOMPurify)
+    desktop.ts            # camada Tauri: abrir/salvar nativos (web intacta)
+src-tauri/                  # casca desktop Tauri 2 (Rust, NSIS, portable)
 public/
   manifest.webmanifest    # manifesto do PWA
   sw.js                   # service worker (cache do app, uso offline)
   icons/                  # ícone do app (Z Variação 3)
   brand/                  # logos ZendeX (fundo escuro/claro)
 docs/
-  roadmap.md              # fases de evolução e decisão do desktop (Tauri)
+  roadmap.md              # fases de evolução e estado do desktop (Tauri)
+  desktop.md              # guia do app desktop + workflow de release
   identidade-visual.md    # documento da marca
   brand/                  # brand boards de referência
 ```
