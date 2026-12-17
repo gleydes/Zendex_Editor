@@ -15,6 +15,7 @@ import { LatexEditor } from './components/LatexEditor';
 import { LatexPreview } from './components/LatexPreview';
 import { LatexToolbar } from './components/LatexToolbar';
 import { MenuBar, type MenuDef } from './components/MenuBar';
+import { DocumentContent } from './components/DocumentContent';
 import { useMarkdown } from './hooks/useMarkdown';
 import { useLatex } from './hooks/useLatex';
 import 'katex/dist/katex.min.css';
@@ -343,7 +344,18 @@ function App() {
     );
   }, [currentContent, editorMode, fileName]);
 
-  const handlePrint = useCallback(() => window.print(), []);
+  const handleExportPdf = useCallback(() => {
+    // O título da página vira o nome sugerido do PDF salvo.
+    const previousTitle = document.title;
+    const baseName = fileName.replace(/\.(md|markdown|tex|txt)$/i, '').trim();
+    document.title = baseName || 'documento';
+    const restoreTitle = () => {
+      document.title = previousTitle;
+      window.removeEventListener('afterprint', restoreTitle);
+    };
+    window.addEventListener('afterprint', restoreTitle);
+    window.print();
+  }, [fileName]);
 
   /* --- Menu Editar: atua sobre a textarea do modo atual --- */
   const activeTextarea = useCallback((): HTMLTextAreaElement | null => {
@@ -457,7 +469,7 @@ function App() {
         void handleOpen();
       } else if (key === 'p') {
         e.preventDefault();
-        handlePrint();
+        handleExportPdf();
       } else if (key === 'f') {
         e.preventDefault();
         void handleFind();
@@ -473,7 +485,7 @@ function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editorMode, handleFind, handleOpen, handlePrint, handleSave, handleSaveAs, mdInsertText]);
+  }, [editorMode, handleExportPdf, handleFind, handleOpen, handleSave, handleSaveAs, mdInsertText]);
 
   const menus: MenuDef[] = [
     {
@@ -493,7 +505,7 @@ function App() {
           label: `Exportar .${extensionFor(editorMode)}`,
           onSelect: handleExport,
         },
-        { label: 'Imprimir', shortcut: 'Ctrl+P', onSelect: handlePrint },
+        { label: 'Exportar PDF...', shortcut: 'Ctrl+P', onSelect: handleExportPdf },
         ...(installPrompt
           ? [
               { separator: true },
@@ -576,7 +588,8 @@ function App() {
         : 0;
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50 dark:bg-[#121218]">
+    <>
+    <div className="app-shell h-screen flex flex-col bg-gray-50 dark:bg-[#121218]">
       <input
         ref={fileInputRef}
         type="file"
@@ -698,22 +711,19 @@ function App() {
           </div>
         )}
 
-        {/* Preview sempre montado para a impressão sair mesmo no modo Editor */}
-        <div
-          className={`flex-1 bg-white dark:bg-[#1a1a22] print:block print:w-full ${
-            viewMode === 'editor'
-              ? 'hidden'
-              : viewMode === 'preview'
-                ? 'w-full'
-                : 'w-1/2'
-          }`}
-        >
+        {viewMode !== 'editor' && (
+          <div
+            className={`flex-1 bg-white dark:bg-[#1a1a22] ${
+              viewMode === 'preview' ? 'w-full' : 'w-1/2'
+            }`}
+          >
             {editorMode === 'markdown' ? (
               <Preview content={mdContent} />
             ) : (
               <LatexPreview content={latexContent} />
             )}
-        </div>
+          </div>
+        )}
       </main>
 
       <div className="print:hidden">
@@ -761,7 +771,7 @@ function App() {
                   ['Ctrl+O', 'Abrir documento'],
                   ['Ctrl+S', 'Salvar'],
                   ['Ctrl+Shift+S', 'Salvar como'],
-                  ['Ctrl+P', 'Imprimir'],
+                  ['Ctrl+P', 'Exportar PDF'],
                   ['Ctrl+F', 'Buscar no documento'],
                   ['Ctrl+B / Ctrl+I', 'Negrito / itálico (Markdown)'],
                   ['Ctrl+Z / Ctrl+Y', 'Desfazer / refazer'],
@@ -798,6 +808,17 @@ function App() {
         </div>
       )}
     </div>
+
+    {/* Área de impressão (Exportar PDF): só o documento, estilo Notion.
+        Escondida na tela; na impressão, toda a interface some. */}
+    <div className="print-document" aria-hidden="true">
+      <DocumentContent
+        mode={editorMode}
+        content={currentContent}
+        className="notion-document"
+      />
+    </div>
+    </>
   );
 }
 
