@@ -4,11 +4,14 @@ import type { EditorHandle } from '../lib/editorCommands';
 interface LatexEditorProps {
   content: string;
   darkMode: boolean;
-  documentKey: number;
+  documentKey: string | number;
   onChange: (value: string) => void;
   onReady?: (handle: EditorHandle | null) => void;
   onScrollRatio?: (ratio: number) => void;
   onCursorChange?: (position: CursorPosition) => void;
+  fontSize?: number;
+  onZoomWheel?: (deltaY: number) => void;
+  onFiles?: (files: File[]) => void;
 }
 
 /** Editor LaTeX (CodeMirror 6 com modo stex). */
@@ -20,6 +23,9 @@ export function LatexEditor({
   onReady,
   onScrollRatio,
   onCursorChange,
+  fontSize,
+  onZoomWheel,
+  onFiles,
 }: LatexEditorProps) {
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -42,6 +48,9 @@ export function LatexEditor({
           onReady={onReady}
           onScrollRatio={onScrollRatio}
           onCursorChange={onCursorChange}
+          fontSize={fontSize}
+          onZoomWheel={onZoomWheel}
+          onFiles={onFiles}
         />
       </div>
     </div>

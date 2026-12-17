@@ -1,6 +1,6 @@
 [package]
 name = "zendex-editor"
-version = "0.5.0"
+version = "0.6.0"
 description = "ZendeX Editor — editor de Markdown e LaTeX"
 authors = ["gleydes"]
 edition = "2021"

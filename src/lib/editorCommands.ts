@@ -92,6 +92,8 @@ export interface EditorHandle {
   replaceSelection(text: string): void;
   /** Rola o editor para uma fração (0..1) do documento. */
   scrollToRatio(ratio: number): void;
+  /** Move o cursor para a linha (1-based) e rola até ela (sumário). */
+  goToLine(line: number): void;
 }
 
 export function createEditorHandle(view: EditorView): EditorHandle {
@@ -158,6 +160,16 @@ export function createEditorHandle(view: EditorView): EditorHandle {
       const el = view.scrollDOM;
       const max = el.scrollHeight - el.clientHeight;
       if (max > 0) el.scrollTop = Math.min(1, Math.max(0, ratio)) * max;
+    },
+    goToLine: (lineNumber) => {
+      const line = view.state.doc.line(
+        Math.min(Math.max(lineNumber, 1), view.state.doc.lines),
+      );
+      view.dispatch({
+        selection: EditorSelection.cursor(line.from),
+        scrollIntoView: true,
+      });
+      view.focus();
     },
   };
 }

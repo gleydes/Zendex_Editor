@@ -5,9 +5,18 @@ interface PreviewProps {
   content: string;
   scrollRef?: RefObject<HTMLDivElement | null>;
   onScrollRatio?: (ratio: number) => void;
+  /** Zoom do preview (Ctrl+roda sobre o painel). */
+  fontSize?: number;
+  onZoomWheel?: (deltaY: number) => void;
 }
 
-export function Preview({ content, scrollRef, onScrollRatio }: PreviewProps) {
+export function Preview({
+  content,
+  scrollRef,
+  onScrollRatio,
+  fontSize,
+  onZoomWheel,
+}: PreviewProps) {
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex items-center justify-between px-4 py-2 bg-gray-50 dark:bg-[#1a1a22] border-b border-gray-100 dark:border-[#2a2a36]">
@@ -22,6 +31,8 @@ export function Preview({ content, scrollRef, onScrollRatio }: PreviewProps) {
         content={content}
         scrollRef={scrollRef}
         onScrollRatio={onScrollRatio}
+        fontSize={fontSize}
+        onZoomWheel={onZoomWheel}
         className="flex-1 min-h-0 p-6 overflow-auto prose prose-slate dark:prose-invert max-w-none"
       />
     </div>

@@ -52,17 +52,29 @@ Ficaram para depois, de propósito: o pipeline de renderização novo
 preview/PDF foi preservado nesta fase para a troca do editor ser
 revisável isoladamente.
 
-## Fase 3 — Produto
+## Fase 3 — Produto (esta entrega, v0.6.0)
 
-- **Múltiplos documentos** com abas, persistidos em IndexedDB (sem o
-  teto de ~5 MB do localStorage), com biblioteca de documentos recentes.
-- **Imagens embutidas** no documento (arrastar/soltar e colar), para o
-  PDF sair completo sem depender de arquivo externo.
-- **Exportar HTML** (arquivo único, com estilos embutidos) além do PDF.
-- **Templates** acadêmicos e de aula (artigo, relatório, lista de
-  exercícios, prova) com cabeçalho/rodapé pré-configurados.
-- Revisão de acessibilidade (rótulos nos botões de ícone, foco visível,
-  contraste) e do PWA (estratégia de cache com Workbox ou equivalente).
+- **Múltiplos documentos em abas**, persistidos em IndexedDB (sem o
+  teto de ~5 MB do localStorage), com migração sem perda dos slots da
+  Fase 2, reordenação por arrastar, clique do meio para fechar,
+  Ctrl+Tab/Ctrl+W e foco na aba já aberta ao reabrir um arquivo desktop.
+- **Zoom com Ctrl+roda do mouse** no editor e no preview (independentes
+  e persistidos), Ctrl++/Ctrl+-/Ctrl+0 e indicador na barra de status.
+- **Cores conforme a linguagem**: cor-assinatura por linguagem no
+  highlight do CodeMirror e nos detalhes da interface (aba ativa,
+  barra de status, seletor), nos temas claro e escuro.
+- **Imagens embutidas** (colar/arrastar, data URI com limite de 2 MB),
+  completas no preview, no PDF e no HTML exportado.
+- **Exportar HTML** autossuficiente (CSS embutido, fórmulas
+  renderizadas, highlight, sem JavaScript) além do PDF.
+- **Sumário automático** clicável (Markdown/LaTeX) e **templates**
+  acadêmicos/de aula (artigo, relatório LaTeX, aula, prova, HTML,
+  Python, C#, C).
+
+Ficaram para depois: biblioteca de documentos recentes, revisão de
+acessibilidade/PWA (Workbox), pipeline remark/rehype, quebra do
+`App.tsx` em módulos, assinatura digital do desktop, auto-update e
+fontes do KaTeX embutidas no HTML exportado.
 
 ## Desktop — Tauri implementado e validado no Windows (v0.4.0)
 

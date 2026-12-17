@@ -4,6 +4,7 @@ import {
   useState,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   type ChangeEvent,
 } from 'react';
@@ -22,9 +23,15 @@ import { StatusBar } from './components/StatusBar';
 import { LatexPreview } from './components/LatexPreview';
 import { LatexToolbar } from './components/LatexToolbar';
 import { HtmlPreview } from './components/HtmlPreview';
+import { TabBar } from './components/TabBar';
+import { OutlinePanel } from './components/OutlinePanel';
 import type { CursorPosition } from './components/CodeEditor';
 import { MenuBar, type MenuDef } from './components/MenuBar';
-import { DocumentContent } from './components/DocumentContent';
+import {
+  DocumentContent,
+  loadHighlighter,
+  loadKatex,
+} from './components/DocumentContent';
 import {
   buildVariables,
   loadHeaderFooter,
@@ -52,24 +59,48 @@ import {
   isDocumentLanguage,
   languageById,
   languageForFileName,
-  untitledFileName,
   type LanguageId,
 } from './lib/languages';
+import { languageAccent } from './lib/languageColors';
 import {
   parsePersistedState,
-  slotForLanguage,
-  type DocumentSlot,
-  type DocumentState,
-  type PersistedAppState,
-  type SlotId,
   type ViewMode,
 } from './lib/documentState';
+import {
+  activeTab,
+  addTab,
+  closeTab,
+  createTab,
+  cycleTab,
+  findTabByPath,
+  moveTab,
+  tabsFromSlots,
+  updateTab,
+  type DocumentTab,
+  type TabsState,
+} from './lib/tabs';
+import { createTabStore } from './lib/tabStore';
+import {
+  DEFAULT_FONT_SIZE,
+  clampFontSize,
+  fontSizeFromWheel,
+  sanitizeFontSize,
+} from './lib/zoom';
+import { documentOutline, type OutlineItem } from './lib/outline';
+import type { DocumentTemplate } from './lib/templates';
+import {
+  imageSizeError,
+  imageSnippet,
+  isEmbeddableImage,
+  readFileAsDataUri,
+} from './lib/images';
+import { hasMath } from './lib/renderDocument';
 import type { EditorHandle } from './lib/editorCommands';
 import { DEFAULT_CONTENT } from './hooks/useMarkdown';
 import { DEFAULT_LATEX } from './hooks/useLatex';
 
-// CodeMirror fora do chunk inicial: o núcleo do editor (~430 kB) só
-// baixa quando a interface monta, e cada linguagem é um chunk próprio.
+// CodeMirror fora do chunk inicial: o núcleo do editor só baixa
+// quando a interface monta, e cada linguagem é um chunk próprio.
 const Editor = lazy(() =>
   import('./components/Editor').then((module) => ({
     default: module.Editor,
@@ -93,25 +124,67 @@ const HeaderFooterModal = lazy(() =>
   })),
 );
 
-type ModalKind = 'shortcuts' | 'about' | 'headerFooter' | null;
+type ModalKind = 'shortcuts' | 'about' | 'headerFooter' | 'templates' | null;
 
 const STORAGE_KEY = 'zendex-editor-state-v1';
 
-function loadPersisted(): PersistedAppState {
+interface AppSettings {
+  viewMode: ViewMode;
+  darkMode: boolean;
+  syncScroll: boolean;
+  editorFontSize: number;
+  previewFontSize: number;
+  showOutline: boolean;
+}
+
+interface LoadedState {
+  settings: AppSettings;
+  /** Abas migradas do autosave antigo (slots v1/v2). */
+  initialTabs: TabsState;
+}
+
+/**
+ * Lê o localStorage: preferências (v3) e, se houver, o documento no
+ * formato antigo de slots para migrar para abas. As abas em si vivem
+ * no IndexedDB (lib/tabStore) e substituem as migradas ao carregar,
+ * se já existirem.
+ */
+function loadPersisted(): LoadedState {
+  const defaults = {
+    markdownContent: DEFAULT_CONTENT,
+    latexContent: DEFAULT_LATEX,
+  };
+  let raw: string | null;
   try {
-    return parsePersistedState(localStorage.getItem(STORAGE_KEY), {
-      markdownContent: DEFAULT_CONTENT,
-      latexContent: DEFAULT_LATEX,
-    });
+    raw = localStorage.getItem(STORAGE_KEY);
   } catch {
-    return parsePersistedState(null, {
-      markdownContent: DEFAULT_CONTENT,
-      latexContent: DEFAULT_LATEX,
-    });
+    raw = null;
   }
+  const legacy = parsePersistedState(raw, defaults);
+  let extra: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed === 'object') {
+      extra = parsed as Record<string, unknown>;
+    }
+  } catch {
+    extra = {};
+  }
+  return {
+    settings: {
+      viewMode: legacy.viewMode,
+      darkMode: legacy.darkMode,
+      syncScroll: legacy.syncScroll,
+      editorFontSize: sanitizeFontSize(extra.editorFontSize),
+      previewFontSize: sanitizeFontSize(extra.previewFontSize),
+      showOutline: extra.showOutline === true,
+    },
+    initialTabs: tabsFromSlots(legacy.document),
+  };
 }
 
 const persisted = loadPersisted();
+const tabStore = createTabStore();
 
 /* --- File System Access API (tipos mínimos; nem todo navegador suporta) --- */
 interface FileHandleLike {
@@ -133,9 +206,8 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-function downloadFile(name: string, content: string, language: LanguageId) {
-  const mime = languageById(language).mimeType;
-  const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+function downloadBlob(name: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -146,76 +218,76 @@ function downloadFile(name: string, content: string, language: LanguageId) {
   URL.revokeObjectURL(url);
 }
 
+function downloadFile(name: string, content: string, language: LanguageId) {
+  downloadBlob(name, content, languageById(language).mimeType);
+}
+
 function App() {
-  const [documentState, setDocumentState] = useState<DocumentState>(
-    persisted.document,
+  const [tabsState, setTabsState] = useState<TabsState>(persisted.initialTabs);
+  const [viewMode, setViewMode] = useState<ViewMode>(persisted.settings.viewMode);
+  const [darkMode, setDarkMode] = useState<boolean>(persisted.settings.darkMode);
+  const [syncScroll, setSyncScroll] = useState<boolean>(
+    persisted.settings.syncScroll,
   );
-  const [viewMode, setViewMode] = useState<ViewMode>(persisted.viewMode);
-  const [darkMode, setDarkMode] = useState<boolean>(persisted.darkMode);
-  const [syncScroll, setSyncScroll] = useState<boolean>(persisted.syncScroll);
+  const [editorFontSize, setEditorFontSize] = useState<number>(
+    persisted.settings.editorFontSize,
+  );
+  const [previewFontSize, setPreviewFontSize] = useState<number>(
+    persisted.settings.previewFontSize,
+  );
+  const [showOutline, setShowOutline] = useState<boolean>(
+    persisted.settings.showOutline,
+  );
   const [modal, setModal] = useState<ModalKind>(null);
+  // Modelos sob demanda: o conteúdo deles não pesa no bundle inicial.
+  const [templates, setTemplates] = useState<DocumentTemplate[]>([]);
+  useEffect(() => {
+    if (modal !== 'templates' || templates.length > 0) return;
+    let cancelled = false;
+    void import('./lib/templates').then((module) => {
+      if (!cancelled) setTemplates([...module.TEMPLATES]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [modal, templates.length]);
   const [headerFooter, setHeaderFooter] =
     useState<HeaderFooterConfig>(loadHeaderFooter);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
-  // Muda ao abrir/novo/trocar de slot: recria o CodeMirror e zera o
-  // histórico, para o Ctrl+Z não voltar ao documento anterior.
-  const [documentKey, setDocumentKey] = useState(0);
 
-  const fileHandlesRef = useRef<Record<SlotId, FileHandleLike | null>>({
-    markdown: null,
-    latex: null,
-    code: null,
-  });
-  const desktopPathsRef = useRef<Record<SlotId, string | null>>({
-    markdown: null,
-    latex: null,
-    code: null,
-  });
+  const fileHandlesRef = useRef(new Map<string, FileHandleLike>());
   const pendingFileTakenRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editorHandleRef = useRef<EditorHandle | null>(null);
   const previewScrollRef = useRef<HTMLDivElement>(null);
   const scrollSyncSourceRef = useRef<'editor' | 'preview' | null>(null);
   const scrollSyncTimerRef = useRef<number | undefined>(undefined);
+  // Só persiste abas depois da leitura inicial do IndexedDB, para o
+  // estado migrado não sobrescrever abas já salvas na Fase 3.
+  const tabsLoadedRef = useRef(false);
 
-  const activeSlot = documentState.activeSlot;
-  const slot = documentState.slots[activeSlot];
-  const language = slot.language;
+  const tab = activeTab(tabsState);
+  const language = tab.language;
   const languageDef = languageById(language);
-  const currentContent = slot.content;
-  const fileName = slot.fileName;
-  const isDirty = slot.isDirty;
+  const currentContent = tab.content;
+  const fileName = tab.fileName;
+  const isDirty = tab.isDirty;
   const isDocument = isDocumentLanguage(language);
   const hasPreview = languageDef.kind !== 'code';
   const effectiveViewMode: ViewMode = hasPreview ? viewMode : 'editor';
 
-  const updateSlot = useCallback(
-    (slotId: SlotId, patch: Partial<DocumentSlot>) => {
-      setDocumentState((previous) => ({
-        ...previous,
-        slots: {
-          ...previous.slots,
-          [slotId]: { ...previous.slots[slotId], ...patch },
-        },
-      }));
-    },
-    [],
-  );
+  const patchTab = useCallback((tabId: string, patch: Partial<DocumentTab>) => {
+    setTabsState((previous) => updateTab(previous, tabId, patch));
+  }, []);
 
   const setCurrentContent = useCallback(
     (content: string) => {
-      setDocumentState((previous) => {
-        const current = previous.slots[previous.activeSlot];
+      setTabsState((previous) => {
+        const current = activeTab(previous);
         if (current.content === content) return previous;
-        return {
-          ...previous,
-          slots: {
-            ...previous.slots,
-            [previous.activeSlot]: { ...current, content, isDirty: true },
-          },
-        };
+        return updateTab(previous, current.id, { content, isDirty: true });
       });
     },
     [],
@@ -226,58 +298,90 @@ function App() {
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
 
-  /* Autosave (com debounce: documento grande não serializa a cada tecla) */
-  const persistedRef = useRef<PersistedAppState>(persisted);
+  /* Abas: carrega do IndexedDB (ou migra os slots antigos) */
   useEffect(() => {
-    const state: PersistedAppState = {
-      version: 2,
-      document: documentState,
+    let cancelled = false;
+    void tabStore
+      .load(persisted.initialTabs)
+      .then((stored) => {
+        if (cancelled) return;
+        if (stored) setTabsState(stored);
+        tabsLoadedRef.current = true;
+      })
+      .catch(() => {
+        tabsLoadedRef.current = true;
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Só na montagem.
+  }, []);
+
+  /* Autosave das abas no IndexedDB (debounce) */
+  useEffect(() => {
+    if (!tabsLoadedRef.current) return;
+    const timer = window.setTimeout(() => {
+      void tabStore.save(tabsState);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [tabsState]);
+
+  /* Preferências no localStorage */
+  const settingsRef = useRef<AppSettings>(persisted.settings);
+  useEffect(() => {
+    const settings: AppSettings = {
       viewMode,
       darkMode,
       syncScroll,
+      editorFontSize,
+      previewFontSize,
+      showOutline,
     };
-    persistedRef.current = state;
+    settingsRef.current = settings;
     const timer = window.setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ version: 3, ...settings }),
+        );
       } catch {
         // localStorage indisponível/cheio: o editor continua funcionando.
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [documentState, viewMode, darkMode, syncScroll]);
+  }, [viewMode, darkMode, syncScroll, editorFontSize, previewFontSize, showOutline]);
 
   useEffect(() => {
     const flush = () => {
       try {
         localStorage.setItem(
           STORAGE_KEY,
-          JSON.stringify(persistedRef.current),
+          JSON.stringify({ version: 3, ...settingsRef.current }),
         );
       } catch {
         // Sem autosave ao fechar: nada a fazer.
       }
+      if (tabsLoadedRef.current) void tabStore.save(tabsState);
     };
     window.addEventListener('beforeunload', flush);
     return () => window.removeEventListener('beforeunload', flush);
-  }, []);
+  }, [tabsState]);
 
   /* Preview com leve debounce só em documento grande. */
   const [debouncedPreview, setDebouncedPreview] = useState({
-    documentKey,
+    tabId: tab.id,
     content: currentContent,
   });
   useEffect(() => {
     if (currentContent.length < 30000) return;
     const timer = window.setTimeout(
-      () => setDebouncedPreview({ documentKey, content: currentContent }),
+      () => setDebouncedPreview({ tabId: tab.id, content: currentContent }),
       150,
     );
     return () => window.clearTimeout(timer);
-  }, [currentContent, documentKey]);
+  }, [currentContent, tab.id]);
   const previewContent =
-    currentContent.length < 30000 ||
-    debouncedPreview.documentKey !== documentKey
+    currentContent.length < 30000 || debouncedPreview.tabId !== tab.id
       ? currentContent
       : debouncedPreview.content;
 
@@ -308,104 +412,120 @@ function App() {
     setInstallPrompt(null);
   }, [installPrompt]);
 
-  const confirmDiscardSlot = useCallback(
-    (slotId: SlotId): boolean => {
-      const target = documentState.slots[slotId];
-      if (!target.isDirty) return true;
-      return window.confirm(
-        `Há alterações não salvas em "${target.fileName}". Descartar e continuar?`,
-      );
-    },
-    [documentState],
-  );
+  /* --- Abas ------------------------------------------------------- */
 
-  const activateSlot = useCallback((slotId: SlotId) => {
-    setDocumentState((previous) =>
-      previous.activeSlot === slotId
+  const activateTabById = useCallback((tabId: string) => {
+    setTabsState((previous) =>
+      previous.activeTabId === tabId
         ? previous
-        : { ...previous, activeSlot: slotId },
+        : { ...previous, activeTabId: tabId },
     );
-    setDocumentKey((key) => key + 1);
     setCursor({ line: 1, column: 1 });
   }, []);
 
-  const selectLanguage = useCallback(
-    (next: LanguageId) => {
-      const slotId = slotForLanguage(next);
-      if (slotId === 'code') {
-        updateSlot('code', { language: next });
-      }
-      if (slotId !== activeSlot) activateSlot(slotId);
-    },
-    [activeSlot, activateSlot, updateSlot],
-  );
-
-  const blankDocument = useCallback(
-    (targetLanguage: LanguageId) => {
-      const slotId = slotForLanguage(targetLanguage);
-      fileHandlesRef.current[slotId] = null;
-      desktopPathsRef.current[slotId] = null;
-      setDocumentState((previous) => ({
-        activeSlot: slotId,
-        slots: {
-          ...previous.slots,
-          [slotId]: {
-            content: '',
-            fileName: untitledFileName(targetLanguage),
-            language: targetLanguage,
-            isDirty: false,
-          },
-        },
-      }));
-      setDocumentKey((key) => key + 1);
+  const openNewTab = useCallback(
+    (newTab: DocumentTab) => {
+      setTabsState((previous) => addTab(previous, newTab));
       setCursor({ line: 1, column: 1 });
+      if (languageById(newTab.language).kind !== 'code') setViewMode('split');
     },
     [],
   );
 
   const handleNew = useCallback(
     (targetLanguage: LanguageId = language) => {
-      const slotId = slotForLanguage(targetLanguage);
-      if (confirmDiscardSlot(slotId)) blankDocument(targetLanguage);
+      openNewTab(createTab({ language: targetLanguage }));
     },
-    [blankDocument, confirmDiscardSlot, language],
+    [language, openNewTab],
   );
 
-  const handleClose = useCallback(() => {
-    if (confirmDiscardSlot(activeSlot)) blankDocument(language);
-  }, [activeSlot, blankDocument, confirmDiscardSlot, language]);
+  const handleTemplate = useCallback(
+    (template: DocumentTemplate) => {
+      setModal(null);
+      openNewTab(
+        createTab({
+          language: template.language,
+          fileName: template.fileName,
+          content: template.content,
+          isDirty: true,
+        }),
+      );
+    },
+    [openNewTab],
+  );
 
-  /** Carrega texto num slot (abrir arquivo web/desktop/arrastar). */
+  const handleCloseTab = useCallback(
+    (tabId: string) => {
+      const target = tabsState.tabs.find((item) => item.id === tabId);
+      if (!target) return;
+      if (
+        target.isDirty &&
+        !window.confirm(
+          `Há alterações não salvas em "${target.fileName}". Fechar a aba mesmo assim?`,
+        )
+      ) {
+        return;
+      }
+      fileHandlesRef.current.delete(tabId);
+      setTabsState((previous) => closeTab(previous, tabId));
+      setCursor({ line: 1, column: 1 });
+    },
+    [tabsState],
+  );
+
+  /**
+   * Trocar a linguagem recolore o editor na hora (Fase 3). Nos botões
+   * Markdown/LaTeX/Código do cabeçalho, a intenção é ir para um
+   * documento daquele tipo: foca a primeira aba do tipo ou cria uma.
+   */
+  const selectLanguage = useCallback(
+    (next: LanguageId) => {
+      patchTab(tab.id, { language: next });
+    },
+    [patchTab, tab.id],
+  );
+
+  const goToKind = useCallback(
+    (kind: 'markdown' | 'latex' | 'code') => {
+      const existing = tabsState.tabs.find((item) =>
+        kind === 'code'
+          ? languageById(item.language).kind === 'code' ||
+            languageById(item.language).kind === 'html'
+          : item.language === kind,
+      );
+      if (existing) activateTabById(existing.id);
+      else handleNew(kind === 'code' ? 'text' : kind);
+    },
+    [activateTabById, handleNew, tabsState],
+  );
+
+  /** Abre texto numa aba nova (ou foca, se o caminho desktop já está aberto). */
   const loadText = useCallback(
     (
       name: string,
       content: string,
       handle: FileHandleLike | null,
       desktopPath: string | null,
-    ): boolean => {
+    ) => {
+      if (desktopPath) {
+        const existing = findTabByPath(tabsState, desktopPath);
+        if (existing) {
+          activateTabById(existing.id);
+          return;
+        }
+      }
       const detected = languageForFileName(name).id;
-      const slotId = slotForLanguage(detected);
-      if (!confirmDiscardSlot(slotId)) return false;
-      fileHandlesRef.current[slotId] = handle;
-      desktopPathsRef.current[slotId] = desktopPath;
-      setDocumentState((previous) => ({
-        activeSlot: slotId,
-        slots: {
-          ...previous.slots,
-          [slotId]: {
-            content,
-            fileName: name,
-            language: detected,
-            isDirty: false,
-          },
-        },
-      }));
-      setDocumentKey((key) => key + 1);
-      setCursor({ line: 1, column: 1 });
-      if (languageById(detected).kind !== 'code') setViewMode('split');
-      return true;
+      const newTab = createTab({
+        content,
+        fileName: name,
+        language: detected,
+        isDirty: false,
+        desktopPath,
+      });
+      if (handle) fileHandlesRef.current.set(newTab.id, handle);
+      openNewTab(newTab);
     },
-    [confirmDiscardSlot],
+    [activateTabById, openNewTab, tabsState],
   );
 
   const loadFile = useCallback(
@@ -436,7 +556,7 @@ function App() {
     const picker = (window as unknown as PickerWindow).showOpenFilePicker;
     if (picker) {
       try {
-        const [handle] = await picker({
+        const handles = await picker({
           types: [
             {
               description: 'Documentos e código',
@@ -445,9 +565,11 @@ function App() {
               },
             },
           ],
-          multiple: false,
+          multiple: true,
         });
-        if (handle) await loadFile(await handle.getFile(), handle);
+        for (const handle of handles) {
+          await loadFile(await handle.getFile(), handle);
+        }
         return;
       } catch (err) {
         if ((err as Error).name === 'AbortError') return;
@@ -459,30 +581,65 @@ function App() {
 
   const onFileInputChange = useCallback(
     async (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
+      const files = Array.from(e.target.files ?? []);
       e.target.value = '';
-      if (file) await loadFile(file, null);
+      for (const file of files) await loadFile(file, null);
     },
     [loadFile],
   );
 
+  /* Colar/arrastar arquivos no editor: imagem embute, texto abre em aba. */
+  const handleEditorFiles = useCallback(
+    async (files: File[]) => {
+      for (const file of files) {
+        if (isEmbeddableImage(file)) {
+          const snippetLanguage = language;
+          const error = imageSizeError(file);
+          if (error) {
+            window.alert(error);
+            continue;
+          }
+          const dataUri = await readFileAsDataUri(file).catch(() => null);
+          const snippet = dataUri
+            ? imageSnippet(snippetLanguage, file.name, dataUri)
+            : null;
+          if (snippet) {
+            editorHandleRef.current?.insertPlainText(snippet);
+          } else {
+            window.alert(
+              'Imagem embutida só entra em documento Markdown ou HTML.',
+            );
+          }
+        } else if (
+          SUPPORTED_EXTENSIONS.includes(
+            file.name.split('.').pop()?.toLowerCase() ?? '',
+          )
+        ) {
+          await loadFile(file, null);
+        }
+      }
+    },
+    [language, loadFile],
+  );
+
+  /* --- Salvar / exportar ------------------------------------------ */
+
   const writeToHandle = useCallback(
-    async (handle: FileHandleLike) => {
+    async (handle: FileHandleLike, content: string) => {
       const writable = await handle.createWritable();
-      await writable.write(currentContent);
+      await writable.write(content);
       await writable.close();
     },
-    [currentContent],
+    [],
   );
 
   const handleSave = useCallback(async () => {
     const suggested = ensureFileExtension(fileName, language);
     if (isTauri()) {
-      const path = desktopPathsRef.current[activeSlot];
-      if (path) {
+      if (tab.desktopPath) {
         try {
-          await writeNativeDocument(path, currentContent);
-          updateSlot(activeSlot, { isDirty: false });
+          await writeNativeDocument(tab.desktopPath, currentContent);
+          patchTab(tab.id, { isDirty: false });
           return;
         } catch {
           // Arquivo movido/sem permissão: pede um novo destino abaixo.
@@ -495,27 +652,30 @@ function App() {
           currentContent,
         );
         if (saved) {
-          desktopPathsRef.current[activeSlot] = saved.path;
-          updateSlot(activeSlot, { fileName: saved.name, isDirty: false });
+          patchTab(tab.id, {
+            fileName: saved.name,
+            desktopPath: saved.path,
+            isDirty: false,
+          });
         }
       } catch {
         window.alert('Não foi possível salvar o arquivo.');
       }
       return;
     }
-    const handle = fileHandlesRef.current[activeSlot];
+    const handle = fileHandlesRef.current.get(tab.id);
     if (handle) {
       try {
-        await writeToHandle(handle);
-        updateSlot(activeSlot, { isDirty: false });
+        await writeToHandle(handle, currentContent);
+        patchTab(tab.id, { isDirty: false });
         return;
       } catch {
         // Sem permissão/arquivo sumiu: baixa como alternativa.
       }
     }
     downloadFile(suggested, currentContent, language);
-    updateSlot(activeSlot, { fileName: suggested, isDirty: false });
-  }, [activeSlot, currentContent, fileName, language, updateSlot, writeToHandle]);
+    patchTab(tab.id, { fileName: suggested, isDirty: false });
+  }, [currentContent, fileName, language, patchTab, tab, writeToHandle]);
 
   const handleSaveAs = useCallback(async () => {
     const suggested = ensureFileExtension(fileName, language);
@@ -527,14 +687,12 @@ function App() {
           currentContent,
         );
         if (saved) {
-          desktopPathsRef.current[activeSlot] = saved.path;
-          fileHandlesRef.current[activeSlot] = null;
-          // Salvar como pode trocar a extensão/linguagem do slot de código.
-          const detected = languageForFileName(saved.name).id;
-          updateSlot(activeSlot, {
+          fileHandlesRef.current.delete(tab.id);
+          patchTab(tab.id, {
             fileName: saved.name,
+            desktopPath: saved.path,
             isDirty: false,
-            ...(activeSlot === 'code' ? { language: detected } : {}),
+            language: languageForFileName(saved.name).id,
           });
         }
       } catch {
@@ -558,13 +716,13 @@ function App() {
             },
           ],
         });
-        await writeToHandle(handle);
-        fileHandlesRef.current[activeSlot] = handle;
-        const detected = languageForFileName(handle.name).id;
-        updateSlot(activeSlot, {
+        await writeToHandle(handle, currentContent);
+        fileHandlesRef.current.set(tab.id, handle);
+        patchTab(tab.id, {
           fileName: handle.name,
+          desktopPath: null,
           isDirty: false,
-          ...(activeSlot === 'code' ? { language: detected } : {}),
+          language: languageForFileName(handle.name).id,
         });
         return;
       } catch (err) {
@@ -575,16 +733,19 @@ function App() {
     if (!name) return;
     const finalName = ensureFileExtension(name, language);
     downloadFile(finalName, currentContent, language);
-    fileHandlesRef.current[activeSlot] = null;
-    desktopPathsRef.current[activeSlot] = null;
-    updateSlot(activeSlot, { fileName: finalName, isDirty: false });
+    fileHandlesRef.current.delete(tab.id);
+    patchTab(tab.id, {
+      fileName: finalName,
+      desktopPath: null,
+      isDirty: false,
+    });
   }, [
-    activeSlot,
     currentContent,
     fileName,
     language,
     languageDef,
-    updateSlot,
+    patchTab,
+    tab.id,
     writeToHandle,
   ]);
 
@@ -601,6 +762,41 @@ function App() {
     downloadFile(suggested, currentContent, language);
   }, [currentContent, fileName, language]);
 
+  const handleExportHtml = useCallback(async () => {
+    const needsKatex =
+      isDocument && hasMath(language === 'latex' ? 'latex' : 'markdown', currentContent);
+    const [katex, highlighter, katexCss] = await Promise.all([
+      needsKatex ? loadKatex().catch(() => null) : Promise.resolve(null),
+      loadHighlighter().catch(() => null),
+      needsKatex
+        ? import('katex/dist/katex.min.css?raw')
+            .then((module) => module.default.replace(/@font-face[^}]*}/g, ''))
+            .catch(() => undefined)
+        : Promise.resolve(undefined),
+    ]);
+    const { buildExportHtml, exportHtmlFileName } = await import(
+      './lib/exportHtml'
+    );
+    const html = buildExportHtml({
+      fileName,
+      language,
+      content: currentContent,
+      katex,
+      highlighter,
+      katexCss,
+    });
+    const suggested = exportHtmlFileName(fileName);
+    if (isTauri()) {
+      try {
+        await saveNativeDocumentAs(suggested, 'html', html);
+      } catch {
+        window.alert('Não foi possível exportar o HTML.');
+      }
+      return;
+    }
+    downloadBlob(suggested, html, 'text/html');
+  }, [currentContent, fileName, isDocument, language]);
+
   const handleExportPdf = useCallback(() => {
     if (!isDocument) return;
     const previousTitle = document.title;
@@ -613,6 +809,35 @@ function App() {
     window.addEventListener('afterprint', restoreTitle);
     window.print();
   }, [fileName, isDocument]);
+
+  /* --- Zoom (Ctrl+roda, Ctrl++/Ctrl+-/Ctrl+0) ---------------------- */
+  const zoomEditorByWheel = useCallback((deltaY: number) => {
+    setEditorFontSize((size) => fontSizeFromWheel(size, deltaY));
+  }, []);
+  const zoomPreviewByWheel = useCallback((deltaY: number) => {
+    setPreviewFontSize((size) => fontSizeFromWheel(size, deltaY));
+  }, []);
+
+  /* --- Sumário ------------------------------------------------------ */
+  const outlineItems = useMemo(
+    () => (isDocument ? documentOutline(language, currentContent) : []),
+    [currentContent, isDocument, language],
+  );
+  const goToOutlineItem = useCallback(
+    async (item: OutlineItem) => {
+      if (effectiveViewMode === 'preview') setViewMode('split');
+      // Espera o editor montar se estava só no preview.
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      editorHandleRef.current?.goToLine(item.line);
+      const totalLines = Math.max(1, currentContent.split('\n').length);
+      const preview = previewScrollRef.current;
+      if (preview) {
+        const max = preview.scrollHeight - preview.clientHeight;
+        if (max > 0) preview.scrollTop = ((item.line - 1) / totalLines) * max;
+      }
+    },
+    [currentContent, effectiveViewMode],
+  );
 
   /* --- Menu Editar / busca: sobre o CodeMirror, via handle --- */
   const ensureEditorVisible = useCallback(async (): Promise<EditorHandle | null> => {
@@ -740,7 +965,26 @@ function App() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const key = e.key.toLowerCase();
-      if (key === 's' && e.shiftKey) {
+      if (key === 'tab') {
+        e.preventDefault();
+        setTabsState((previous) => cycleTab(previous, e.shiftKey ? -1 : 1));
+        setCursor({ line: 1, column: 1 });
+      } else if (key === 'w') {
+        // No navegador o Ctrl+W pode ser do próprio navegador; no
+        // desktop/PWA ele fecha a aba ativa.
+        e.preventDefault();
+        handleCloseTab(tab.id);
+      } else if (key === '0') {
+        e.preventDefault();
+        setEditorFontSize(DEFAULT_FONT_SIZE);
+        setPreviewFontSize(DEFAULT_FONT_SIZE);
+      } else if (key === '+' || key === '=') {
+        e.preventDefault();
+        setEditorFontSize((size) => clampFontSize(size + 1));
+      } else if (key === '-') {
+        e.preventDefault();
+        setEditorFontSize((size) => clampFontSize(size - 1));
+      } else if (key === 's' && e.shiftKey) {
         e.preventDefault();
         void handleSaveAs();
       } else if (key === 's') {
@@ -753,8 +997,6 @@ function App() {
         e.preventDefault();
         handleExportPdf();
       } else if (key === 'f' || key === 'h') {
-        // O painel de busca/substituição do CodeMirror também escuta;
-        // aqui garantimos que ele abra mesmo com o foco fora do editor.
         if (!(e.target instanceof HTMLElement) || !e.target.closest('.cm-editor')) {
           e.preventDefault();
           void handleFind();
@@ -770,6 +1012,7 @@ function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    handleCloseTab,
     handleExportPdf,
     handleFind,
     handleOpen,
@@ -777,16 +1020,21 @@ function App() {
     handleSaveAs,
     isDocument,
     language,
+    tab.id,
   ]);
 
   const menus: MenuDef[] = [
     {
       label: 'Arquivo',
       items: [
-        { label: 'Novo', onSelect: () => handleNew() },
+        { label: 'Novo', shortcut: 'Ctrl+N', onSelect: () => handleNew() },
         { label: 'Novo Markdown', onSelect: () => handleNew('markdown') },
         { label: 'Novo LaTeX', onSelect: () => handleNew('latex') },
         { label: 'Novo código', onSelect: () => handleNew('text') },
+        {
+          label: 'Novo a partir de modelo...',
+          onSelect: () => setModal('templates'),
+        },
         { separator: true },
         { label: 'Abrir...', shortcut: 'Ctrl+O', onSelect: () => void handleOpen() },
         { label: 'Salvar', shortcut: 'Ctrl+S', onSelect: () => void handleSave() },
@@ -795,11 +1043,19 @@ function App() {
           shortcut: 'Ctrl+Shift+S',
           onSelect: () => void handleSaveAs(),
         },
-        { label: 'Fechar documento', onSelect: handleClose },
+        {
+          label: 'Fechar aba',
+          shortcut: 'Ctrl+W',
+          onSelect: () => handleCloseTab(tab.id),
+        },
         { separator: true },
         {
           label: `Exportar .${languageDef.defaultExtension}`,
           onSelect: () => void handleExport(),
+        },
+        {
+          label: 'Exportar HTML...',
+          onSelect: () => void handleExportHtml(),
         },
         {
           label: 'Gerar PDF...',
@@ -865,10 +1121,35 @@ function App() {
         },
         { separator: true },
         {
+          label: 'Sumário',
+          checked: showOutline,
+          disabled: !isDocument,
+          onSelect: () => setShowOutline(!showOutline),
+        },
+        {
           label: 'Rolagem sincronizada',
           checked: syncScroll,
           disabled: !isDocument,
           onSelect: () => setSyncScroll(!syncScroll),
+        },
+        { separator: true },
+        {
+          label: 'Aumentar zoom',
+          shortcut: 'Ctrl++',
+          onSelect: () => setEditorFontSize((size) => clampFontSize(size + 1)),
+        },
+        {
+          label: 'Diminuir zoom',
+          shortcut: 'Ctrl+-',
+          onSelect: () => setEditorFontSize((size) => clampFontSize(size - 1)),
+        },
+        {
+          label: 'Zoom padrão',
+          shortcut: 'Ctrl+0',
+          onSelect: () => {
+            setEditorFontSize(DEFAULT_FONT_SIZE);
+            setPreviewFontSize(DEFAULT_FONT_SIZE);
+          },
         },
         { separator: true },
         ...LANGUAGES.map((item) => ({
@@ -928,12 +1209,37 @@ function App() {
     editorHandleRef.current = handle;
   }, []);
 
+  const kindButton = (
+    kind: 'markdown' | 'latex' | 'code',
+    label: string,
+    icon: React.ReactNode,
+  ) => {
+    const active =
+      kind === 'code'
+        ? languageDef.kind === 'code' || languageDef.kind === 'html'
+        : language === kind;
+    return (
+      <button
+        onClick={() => goToKind(kind)}
+        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+          active
+            ? 'bg-gradient-to-br from-[#00c8e0] to-[#a855f7] text-[#0a0a0f] font-semibold shadow-sm'
+            : 'text-gray-500 dark:text-[#8a8a9e] hover:text-gray-700 dark:hover:text-gray-200'
+        }`}
+      >
+        {icon}
+        {label}
+      </button>
+    );
+  };
+
   return (
     <>
     <div className="app-shell h-screen flex flex-col bg-gray-50 dark:bg-[#121218]">
       <input
         ref={fileInputRef}
         type="file"
+        multiple
         accept={SUPPORTED_EXTENSIONS.map((ext) => `.${ext}`).join(',')}
         className="hidden"
         onChange={onFileInputChange}
@@ -963,39 +1269,9 @@ function App() {
 
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 bg-gray-100 dark:bg-[#23232e] rounded-xl p-1">
-            <button
-              onClick={() => selectLanguage('markdown')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeSlot === 'markdown'
-                  ? 'bg-gradient-to-br from-[#00c8e0] to-[#a855f7] text-[#0a0a0f] font-semibold shadow-sm'
-                  : 'text-gray-500 dark:text-[#8a8a9e] hover:text-gray-700 dark:hover:text-gray-200'
-              }`}
-            >
-              <FileText size={14} />
-              Markdown
-            </button>
-            <button
-              onClick={() => selectLanguage('latex')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeSlot === 'latex'
-                  ? 'bg-gradient-to-br from-[#00c8e0] to-[#a855f7] text-[#0a0a0f] font-semibold shadow-sm'
-                  : 'text-gray-500 dark:text-[#8a8a9e] hover:text-gray-700 dark:hover:text-gray-200'
-              }`}
-            >
-              <Sigma size={14} />
-              LaTeX
-            </button>
-            <button
-              onClick={() => selectLanguage(documentState.slots.code.language)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeSlot === 'code'
-                  ? 'bg-gradient-to-br from-[#00c8e0] to-[#a855f7] text-[#0a0a0f] font-semibold shadow-sm'
-                  : 'text-gray-500 dark:text-[#8a8a9e] hover:text-gray-700 dark:hover:text-gray-200'
-              }`}
-            >
-              <Code2 size={14} />
-              Código
-            </button>
+            {kindButton('markdown', 'Markdown', <FileText size={14} />)}
+            {kindButton('latex', 'LaTeX', <Sigma size={14} />)}
+            {kindButton('code', 'Código', <Code2 size={14} />)}
           </div>
 
           <div className="flex items-center gap-1 bg-gray-100 dark:bg-[#23232e] rounded-xl p-1">
@@ -1040,6 +1316,17 @@ function App() {
 
       <MenuBar menus={menus} />
 
+      <TabBar
+        tabs={tabsState.tabs}
+        activeTabId={tabsState.activeTabId}
+        onActivate={activateTabById}
+        onClose={handleCloseTab}
+        onNew={() => handleNew()}
+        onMove={(tabId, targetIndex) =>
+          setTabsState((previous) => moveTab(previous, tabId, targetIndex))
+        }
+      />
+
       {effectiveViewMode !== 'preview' && language === 'markdown' && (
         <div className="print:hidden">
           <Toolbar
@@ -1066,6 +1353,13 @@ function App() {
       )}
 
       <main className="flex-1 flex min-h-0 overflow-hidden bg-gray-50 dark:bg-[#121218]">
+        {showOutline && isDocument && (
+          <OutlinePanel
+            items={outlineItems}
+            onSelect={(item) => void goToOutlineItem(item)}
+            onClose={() => setShowOutline(false)}
+          />
+        )}
         {effectiveViewMode !== 'preview' && (
           <div
             className={`flex-1 min-w-0 border-r border-gray-200 dark:border-[#2a2a36] bg-white dark:bg-[#1a1a22] print:hidden ${effectiveViewMode === 'editor' ? 'w-full' : 'w-1/2'}`}
@@ -1081,30 +1375,42 @@ function App() {
               <Editor
                 content={currentContent}
                 darkMode={darkMode}
-                documentKey={documentKey}
+                documentKey={tab.id}
                 onChange={setCurrentContent}
                 onReady={editorReady}
                 onScrollRatio={onEditorScrollRatio}
                 onCursorChange={setCursor}
+                fontSize={editorFontSize}
+                onZoomWheel={zoomEditorByWheel}
+                onFiles={(files) => void handleEditorFiles(files)}
               />
             ) : language === 'latex' ? (
               <LatexEditor
                 content={currentContent}
                 darkMode={darkMode}
-                documentKey={documentKey}
+                documentKey={tab.id}
                 onChange={setCurrentContent}
                 onReady={editorReady}
                 onScrollRatio={onEditorScrollRatio}
                 onCursorChange={setCursor}
+                fontSize={editorFontSize}
+                onZoomWheel={zoomEditorByWheel}
+                onFiles={(files) => void handleEditorFiles(files)}
               />
             ) : (
               <div className="flex flex-col h-full min-h-0">
                 <div className="flex items-center justify-between px-4 py-2 bg-gray-50 dark:bg-[#1a1a22] border-b border-gray-100 dark:border-[#2a2a36]">
                   <span className="text-sm font-medium text-gray-600 dark:text-[#c9c9d6] flex items-center gap-2">
-                    <span className="w-2 h-2 bg-[#a855f7] rounded-full"></span>
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: languageAccent(language) }}
+                    ></span>
                     Editor de código
                   </span>
-                  <span className="text-xs text-gray-400 dark:text-[#8a8a9e]">
+                  <span
+                    className="text-xs font-medium"
+                    style={{ color: languageAccent(language) }}
+                  >
                     {languageDef.label}
                   </span>
                 </div>
@@ -1113,12 +1419,15 @@ function App() {
                     value={currentContent}
                     language={language}
                     darkMode={darkMode}
-                    documentKey={documentKey}
+                    documentKey={tab.id}
                     ariaLabel={`Editor ${languageDef.label}`}
                     placeholderText={`Comece a escrever seu código ${languageDef.label} aqui...`}
                     onChange={setCurrentContent}
                     onReady={editorReady}
                     onCursorChange={setCursor}
+                    fontSize={editorFontSize}
+                    onZoomWheel={zoomEditorByWheel}
+                    onFiles={(files) => void handleEditorFiles(files)}
                   />
                 </div>
               </div>
@@ -1138,12 +1447,16 @@ function App() {
                 content={previewContent}
                 scrollRef={previewScrollRef}
                 onScrollRatio={onPreviewScrollRatio}
+                fontSize={previewFontSize}
+                onZoomWheel={zoomPreviewByWheel}
               />
             ) : language === 'latex' ? (
               <LatexPreview
                 content={previewContent}
                 scrollRef={previewScrollRef}
                 onScrollRatio={onPreviewScrollRatio}
+                fontSize={previewFontSize}
+                onZoomWheel={zoomPreviewByWheel}
               />
             ) : (
               <HtmlPreview content={previewContent} />
@@ -1165,6 +1478,8 @@ function App() {
           language={language}
           onLanguageChange={selectLanguage}
           cursor={cursor}
+          editorFontSize={editorFontSize}
+          onResetZoom={() => setEditorFontSize(DEFAULT_FONT_SIZE)}
         />
       </div>
 
@@ -1173,7 +1488,13 @@ function App() {
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 print:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label={modal === 'shortcuts' ? 'Atalhos de teclado' : 'Sobre o ZendeX'}
+          aria-label={
+            modal === 'shortcuts'
+              ? 'Atalhos de teclado'
+              : modal === 'templates'
+                ? 'Novo a partir de modelo'
+                : 'Sobre o ZendeX'
+          }
           onClick={() => setModal(null)}
         >
           <div
@@ -1182,7 +1503,11 @@ function App() {
           >
             <div className="mb-4 flex items-start justify-between">
               <h2 className="text-lg font-bold text-gray-800 dark:text-[#e8e8f0]">
-                {modal === 'shortcuts' ? 'Atalhos de teclado' : 'Sobre o ZendeX'}
+                {modal === 'shortcuts'
+                  ? 'Atalhos de teclado'
+                  : modal === 'templates'
+                    ? 'Novo a partir de modelo'
+                    : 'Sobre o ZendeX'}
               </h2>
               <button
                 type="button"
@@ -1193,13 +1518,44 @@ function App() {
                 <X size={18} />
               </button>
             </div>
-            {modal === 'shortcuts' ? (
+            {modal === 'templates' ? (
+              <div className="space-y-1">
+                {templates.map((template) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    onClick={() => handleTemplate(template)}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-cyan-50 dark:hover:bg-gray-700"
+                  >
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: languageAccent(template.language),
+                      }}
+                      aria-hidden
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-gray-800 dark:text-[#e8e8f0]">
+                        {template.label}
+                      </span>
+                      <span className="block truncate text-xs text-gray-400 dark:text-[#8a8a9e]">
+                        {template.description}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : modal === 'shortcuts' ? (
               <dl className="space-y-2 text-sm text-gray-600 dark:text-[#c9c9d6]">
                 {[
                   ['Ctrl+O', 'Abrir documento ou código'],
                   ['Ctrl+S', 'Salvar'],
                   ['Ctrl+Shift+S', 'Salvar como'],
                   ['Ctrl+P', 'Gerar PDF (Markdown/LaTeX)'],
+                  ['Ctrl+Tab / Ctrl+Shift+Tab', 'Próxima / anterior aba'],
+                  ['Ctrl+W', 'Fechar aba (desktop/PWA)'],
+                  ['Ctrl+roda do mouse', 'Zoom do editor ou do preview'],
+                  ['Ctrl++ / Ctrl+- / Ctrl+0', 'Zoom do editor'],
                   ['Ctrl+F', 'Buscar no editor'],
                   ['Ctrl+H', 'Buscar e substituir'],
                   ['Ctrl+B / Ctrl+I', 'Negrito / itálico (Markdown)'],
@@ -1229,11 +1585,11 @@ function App() {
                   tempo real para documentos.
                 </p>
                 <p>
-                  Abra, edite e salve documentos e arquivos de código
-                  (Python, C, C++, C#, Java, Rust e mais), com salvamento
-                  automático, PWA instalável e versão desktop Tauri.
+                  Vários documentos em abas, cores por linguagem, zoom com
+                  Ctrl+roda, imagens embutidas, exportar HTML e PDF, PWA
+                  instalável e versão desktop Tauri.
                 </p>
-                <p className="text-xs text-gray-400">Versão 0.5.0</p>
+                <p className="text-xs text-gray-400">Versão 0.6.0</p>
               </div>
             )}
           </div>

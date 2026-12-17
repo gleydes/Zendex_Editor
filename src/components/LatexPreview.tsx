@@ -5,12 +5,16 @@ interface LatexPreviewProps {
   content: string;
   scrollRef?: RefObject<HTMLDivElement | null>;
   onScrollRatio?: (ratio: number) => void;
+  fontSize?: number;
+  onZoomWheel?: (deltaY: number) => void;
 }
 
 export function LatexPreview({
   content,
   scrollRef,
   onScrollRatio,
+  fontSize,
+  onZoomWheel,
 }: LatexPreviewProps) {
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -26,6 +30,8 @@ export function LatexPreview({
         content={content}
         scrollRef={scrollRef}
         onScrollRatio={onScrollRatio}
+        fontSize={fontSize}
+        onZoomWheel={onZoomWheel}
         className="flex-1 min-h-0 p-8 overflow-auto latex-preview dark:latex-preview-dark"
       />
     </div>

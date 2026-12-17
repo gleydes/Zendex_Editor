@@ -26,12 +26,15 @@ interface DocumentContentProps {
   className?: string;
   scrollRef?: RefObject<HTMLDivElement | null>;
   onScrollRatio?: (ratio: number) => void;
+  /** Zoom do preview em px (Ctrl+roda sobre o painel). */
+  fontSize?: number;
+  onZoomWheel?: (deltaY: number) => void;
 }
 
 // Cache do módulo entre instâncias (preview e área de impressão).
 let katexPromise: Promise<KatexLike> | null = null;
 
-function loadKatex(): Promise<KatexLike> {
+export function loadKatex(): Promise<KatexLike> {
   katexPromise ??= Promise.all([
     import('katex'),
     import('katex/dist/katex.min.css'),
@@ -43,7 +46,7 @@ function loadKatex(): Promise<KatexLike> {
 // também sob demanda e só quando há bloco cercado no Markdown.
 let highlighterPromise: Promise<CodeHighlighter> | null = null;
 
-function loadHighlighter(): Promise<CodeHighlighter> {
+export function loadHighlighter(): Promise<CodeHighlighter> {
   highlighterPromise ??= import('highlight.js/lib/common').then(
     (module) => module.default as unknown as CodeHighlighter,
   );
@@ -56,6 +59,8 @@ export function DocumentContent({
   className,
   scrollRef,
   onScrollRatio,
+  fontSize,
+  onZoomWheel,
 }: DocumentContentProps) {
   const innerRef = useRef<HTMLDivElement>(null);
   const ref = scrollRef ?? innerRef;
@@ -99,6 +104,24 @@ export function DocumentContent({
     };
   }, [needsHighlighter, highlighter]);
 
+  // Ctrl+roda: zoom do preview sem rolar (listener não-passivo para
+  // poder preventDefault; o onWheel do React é passivo no Chrome).
+  const zoomWheelRef = useRef(onZoomWheel);
+  useEffect(() => {
+    zoomWheelRef.current = onZoomWheel;
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      zoomWheelRef.current?.(event.deltaY);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [ref]);
+
   const html = useMemo(
     () => renderDocument(mode, content, katex, highlighter),
     [mode, content, katex, highlighter],
@@ -134,6 +157,7 @@ export function DocumentContent({
     <div
       ref={ref}
       className={className}
+      style={fontSize ? { fontSize: `${fontSize}px` } : undefined}
       onScroll={(event) => {
         if (!onScrollRatio) return;
         const el = event.currentTarget;

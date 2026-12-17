@@ -5,6 +5,8 @@ import {
   type LanguageId,
 } from '../lib/languages';
 import type { CursorPosition } from './CodeEditor';
+import { languageAccent } from '../lib/languageColors';
+import { zoomPercent } from '../lib/zoom';
 
 interface StatusBarProps {
   wordCount: number;
@@ -18,6 +20,9 @@ interface StatusBarProps {
   language: LanguageId;
   onLanguageChange: (language: LanguageId) => void;
   cursor?: CursorPosition;
+  /** Zoom do editor (px); clique restaura o padrão. */
+  editorFontSize?: number;
+  onResetZoom?: () => void;
 }
 
 export function StatusBar({
@@ -32,6 +37,8 @@ export function StatusBar({
   language,
   onLanguageChange,
   cursor,
+  editorFontSize,
+  onResetZoom,
 }: StatusBarProps) {
   const extension = `.${languageById(language).defaultExtension}`;
   return (
@@ -54,7 +61,23 @@ export function StatusBar({
         )}
       </div>
       <div className="flex items-center gap-2">
+        {editorFontSize !== undefined && (
+          <button
+            type="button"
+            onClick={onResetZoom}
+            title="Zoom do editor (Ctrl+roda); clique para restaurar"
+            aria-label={`Zoom do editor ${zoomPercent(editorFontSize)} por cento; clique para restaurar`}
+            className="rounded-lg px-2 py-1 text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-cyan-600 dark:text-[#8a8a9e] dark:hover:bg-gray-700"
+          >
+            {zoomPercent(editorFontSize)}%
+          </button>
+        )}
         <label className="flex items-center gap-1.5 text-xs text-gray-400 dark:text-[#8a8a9e]">
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: languageAccent(language) }}
+            aria-hidden
+          />
           Linguagem
           <select
             aria-label="Linguagem do editor"
@@ -62,7 +85,8 @@ export function StatusBar({
             onChange={(event) =>
               onLanguageChange(event.target.value as LanguageId)
             }
-            className="rounded-lg border border-gray-200 dark:border-[#343444] bg-gray-50 dark:bg-[#23232e] px-2 py-1 text-xs font-medium text-gray-700 dark:text-[#e8e8f0] outline-none focus:border-cyan-400"
+            style={{ borderColor: languageAccent(language) }}
+            className="rounded-lg border bg-gray-50 dark:bg-[#23232e] px-2 py-1 text-xs font-medium text-gray-700 dark:text-[#e8e8f0] outline-none"
           >
             {LANGUAGES.map((item) => (
               <option key={item.id} value={item.id}>
