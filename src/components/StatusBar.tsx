@@ -1,4 +1,10 @@
 import { FileText, Download, Moon, Sun } from 'lucide-react';
+import {
+  LANGUAGES,
+  languageById,
+  type LanguageId,
+} from '../lib/languages';
+import type { CursorPosition } from './CodeEditor';
 
 interface StatusBarProps {
   wordCount: number;
@@ -9,7 +15,9 @@ interface StatusBarProps {
   onExport: () => void;
   fileName: string;
   isDirty: boolean;
-  editorMode: 'markdown' | 'latex';
+  language: LanguageId;
+  onLanguageChange: (language: LanguageId) => void;
+  cursor?: CursorPosition;
 }
 
 export function StatusBar({
@@ -21,9 +29,11 @@ export function StatusBar({
   onExport,
   fileName,
   isDirty,
-  editorMode,
+  language,
+  onLanguageChange,
+  cursor,
 }: StatusBarProps) {
-  const extension = editorMode === 'markdown' ? '.md' : '.tex';
+  const extension = `.${languageById(language).defaultExtension}`;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-white dark:bg-[#1a1a22] border-t border-gray-100 dark:border-[#2a2a36]">
       <div className="flex flex-wrap items-center gap-4 text-xs text-gray-400 dark:text-[#8a8a9e]">
@@ -37,12 +47,35 @@ export function StatusBar({
         <span>{lineCount} linhas</span>
         <span>{wordCount} palavras</span>
         <span>{charCount} caracteres</span>
+        {cursor && (
+          <span>
+            Ln {cursor.line}, Col {cursor.column}
+          </span>
+        )}
       </div>
       <div className="flex items-center gap-2">
+        <label className="flex items-center gap-1.5 text-xs text-gray-400 dark:text-[#8a8a9e]">
+          Linguagem
+          <select
+            aria-label="Linguagem do editor"
+            value={language}
+            onChange={(event) =>
+              onLanguageChange(event.target.value as LanguageId)
+            }
+            className="rounded-lg border border-gray-200 dark:border-[#343444] bg-gray-50 dark:bg-[#23232e] px-2 py-1 text-xs font-medium text-gray-700 dark:text-[#e8e8f0] outline-none focus:border-cyan-400"
+          >
+            {LANGUAGES.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           onClick={onToggleDarkMode}
           className="p-1.5 rounded-lg text-gray-400 hover:text-cyan-600 hover:bg-cyan-50 dark:hover:bg-gray-700 transition-all"
           title={darkMode ? 'Modo claro' : 'Modo escuro'}
+          aria-label={darkMode ? 'Modo claro' : 'Modo escuro'}
         >
           {darkMode ? <Sun size={14} /> : <Moon size={14} />}
         </button>

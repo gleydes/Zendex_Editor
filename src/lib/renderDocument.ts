@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify';
-import { marked } from 'marked';
+import { Marked } from 'marked';
 
 /**
  * Renderização do documento (Markdown ou LaTeX) para HTML seguro.
@@ -16,6 +16,15 @@ import { marked } from 'marked';
  */
 
 export type DocumentMode = 'markdown' | 'latex';
+
+/** Highlight de bloco de código (highlight.js carregado sob demanda). */
+export interface CodeHighlighter {
+  highlight(
+    code: string,
+    options: { language: string; ignoreIllegals?: boolean },
+  ): { value: string };
+  getLanguage(name: string): unknown;
+}
 
 export interface KatexLike {
   renderToString(
@@ -159,10 +168,33 @@ function renderFormula(
 
 /* --- Markdown -------------------------------------------------------- */
 
-marked.setOptions({
-  breaks: true,
-  gfm: true,
-});
+/** O documento tem bloco de código cercado? (para carregar o highlight) */
+export function hasCodeFence(content: string): boolean {
+  return /^```/m.test(content) || /^~~~/m.test(content);
+}
+
+function renderCodeBlock(
+  text: string,
+  lang: string | undefined,
+  highlighter: CodeHighlighter | null,
+): string {
+  const language = (lang ?? '').trim().split(/\s+/)[0].toLowerCase();
+  if (highlighter && language && highlighter.getLanguage(language)) {
+    try {
+      const highlighted = highlighter.highlight(text, {
+        language,
+        ignoreIllegals: true,
+      }).value;
+      return `<pre><code class="hljs language-${escapeHtml(language)}">${highlighted}</code></pre>\n`;
+    } catch {
+      // Cai para o bloco escapado abaixo.
+    }
+  }
+  const className = language
+    ? ` class="language-${escapeHtml(language)}"`
+    : '';
+  return `<pre><code${className}>${escapeHtml(text)}</code></pre>\n`;
+}
 
 // Process LaTeX within markdown content
 function processLatexInMarkdown(text: string, katex: KatexLike | null): string {
@@ -205,9 +237,17 @@ function processLatexInMarkdown(text: string, katex: KatexLike | null): string {
 export function renderMarkdown(
   content: string,
   katex: KatexLike | null,
+  highlighter: CodeHighlighter | null = null,
 ): string {
   const processed = processLatexInMarkdown(content, katex);
-  return sanitizeHtml(marked(processed) as string);
+  const parser = new Marked({
+    breaks: true,
+    gfm: true,
+    renderer: {
+      code: ({ text, lang }) => renderCodeBlock(text, lang, highlighter),
+    },
+  });
+  return sanitizeHtml(parser.parse(processed) as string);
 }
 
 /* --- LaTeX ----------------------------------------------------------- */
@@ -340,11 +380,12 @@ export function renderDocument(
   mode: DocumentMode,
   content: string,
   katex: KatexLike | null,
+  highlighter: CodeHighlighter | null = null,
 ): string {
   try {
     return mode === 'latex'
       ? renderLatex(content, katex)
-      : renderMarkdown(content, katex);
+      : renderMarkdown(content, katex, highlighter);
   } catch {
     return mode === 'latex'
       ? '<p class="latex-error">Error rendering LaTeX</p>'

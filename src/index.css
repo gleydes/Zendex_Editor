@@ -18,11 +18,13 @@ body {
   font-family: var(--font-sans);
 }
 
-#markdown-editor,
-#latex-editor {
-  font-family: var(--font-mono);
+.zendex-code-editor .cm-editor {
+  height: 100%;
   font-feature-settings: "liga" 1, "calt" 1;
-  caret-color: #00f0ff;
+}
+
+.zendex-code-editor .cm-editor.cm-focused {
+  outline: none;
 }
 
 /* Custom scrollbar styles */
@@ -44,14 +46,6 @@ body {
   background: #9ca3af;
 }
 
-/* Editor textarea styles */
-#markdown-editor {
-  tab-size: 2;
-}
-
-#markdown-editor::selection {
-  background-color: rgba(0, 240, 255, 0.22);
-}
 
 /* Prose customizations for markdown preview */
 .prose {
@@ -397,6 +391,66 @@ textarea {
 }
 .dark .prose a { color: #00f0ff; }
 .dark .prose code { color: #00f0ff; background-color: #1a1a22; }
+.dark .prose pre { background-color: #121218; border-color: #2a2a36; }
+
+/* Highlight de blocos de código no preview/PDF (highlight.js).
+   Paleta alinhada à identidade: ciano/roxo sobre charcoal na tela;
+   no PDF o bloco continua escuro e limpo, como antes. */
+.prose pre code.hljs,
+.notion-document pre code.hljs {
+  color: #e8e8f0;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-template-tag,
+.hljs-type {
+  color: #c084fc;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-meta .hljs-string {
+  color: #7ee8c7;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable {
+  color: #fbbf24;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #8a8a9e;
+  font-style: italic;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  color: #00f0ff;
+}
+.hljs-title.class_,
+.hljs-built_in {
+  color: #93c5fd;
+}
+.hljs-name,
+.hljs-tag {
+  color: #f472b6;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-params {
+  color: #a5b4fc;
+}
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+  color: #00f0ff;
+}
+.hljs-addition { color: #7ee8c7; }
+.hljs-deletion { color: #f87171; }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 700; }
 
 /* ============================================
    Exportar PDF — área de impressão estilo Notion

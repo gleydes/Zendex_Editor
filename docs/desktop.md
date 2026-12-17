@@ -11,8 +11,9 @@ O que a casca desktop adiciona:
 
 - **Instalador NSIS** em português (instalação por usuário, sem pedir
   administrador) e **executável portable** único, sem autoextração.
-- **Associação de extensões** `.md`, `.markdown`, `.tex` e `.txt`: duplo
-  clique abre o documento já no modo certo (Markdown ou LaTeX).
+- **Associação de extensões** de documentos e código (`.md`, `.tex`,
+  `.html`, `.py`, `.cs`, `.rs` e as demais linguagens da Fase 2): duplo
+  clique abre o arquivo já na linguagem certa.
 - **Instância única**: abrir outro documento com o app rodando reaproveita
   a janela existente.
 - **Abrir / Salvar / Salvar como / Exportar nativos**, pelos diálogos e

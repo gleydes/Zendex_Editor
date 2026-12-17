@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import App from './App';
 
 describe('App (smoke test)', () => {
-  it('renderiza menu clássico, editor e preview', () => {
+  it('renderiza menu clássico, editor e preview', async () => {
     render(<App />);
     expect(screen.getByText('Arquivo')).toBeInTheDocument();
     expect(screen.getByText('Editar')).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText('Comece a escrever seu markdown aqui...'),
-    ).toBeInTheDocument();
+    // Editor CodeMirror montado (contenteditable com aria-label) e
+    // seletor de linguagem na barra de status.
+    expect(await screen.findByLabelText('Editor Markdown')).toBeInTheDocument();
+    expect(screen.getByLabelText('Linguagem do editor')).toBeInTheDocument();
+    expect(screen.getAllByText('Código')[0]).toBeInTheDocument();
   });
 });

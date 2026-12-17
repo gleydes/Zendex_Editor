@@ -73,7 +73,7 @@ export function MenuBar({ menus }: MenuBarProps) {
               <div
                 role="menu"
                 aria-label={menu.label}
-                className="absolute left-0 top-full z-50 mt-1 min-w-64 rounded-lg border border-gray-200 dark:border-[#343444] bg-white dark:bg-[#1a1a22] py-1 shadow-xl"
+                className="absolute left-0 top-full z-50 mt-1 max-h-[70vh] min-w-64 overflow-y-auto rounded-lg border border-gray-200 dark:border-[#343444] bg-white dark:bg-[#1a1a22] py-1 shadow-xl"
               >
                 {menu.items.map((item, itemIndex) =>
                   item.separator ? (

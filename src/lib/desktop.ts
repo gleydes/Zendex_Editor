@@ -17,7 +17,15 @@
  * nem são baixados/executados.
  */
 
-export type DesktopMode = 'markdown' | 'latex';
+import {
+  LANGUAGES,
+  SUPPORTED_EXTENSIONS,
+  languageById,
+  languageForFileName,
+  type LanguageId,
+} from './languages';
+
+export type DesktopMode = LanguageId;
 
 export interface NativeDocument {
   /** Caminho absoluto no sistema de arquivos. */
@@ -29,8 +37,6 @@ export interface NativeDocument {
 
 /** Evento emitido pelo Rust quando um arquivo deve ser aberto no editor. */
 export const OPEN_FILE_EVENT = 'zendex://open-file';
-
-const SUPPORTED_EXTENSIONS = ['md', 'markdown', 'tex', 'txt'] as const;
 
 /** Verdadeiro quando rodando dentro da casca Tauri (desktop). */
 export function isTauri(): boolean {
@@ -47,16 +53,14 @@ export function fileExtension(nameOrPath: string): string {
   return dot > 0 ? base.slice(dot + 1).toLowerCase() : '';
 }
 
-/** O ZendeX abre este arquivo como documento? (.md/.markdown/.tex/.txt) */
+/** O ZendeX abre este arquivo? (documentos e linguagens da Fase 2) */
 export function isSupportedFileName(nameOrPath: string): boolean {
-  return (SUPPORTED_EXTENSIONS as readonly string[]).includes(
-    fileExtension(nameOrPath),
-  );
+  return SUPPORTED_EXTENSIONS.includes(fileExtension(nameOrPath));
 }
 
-/** Modo do editor para um arquivo: .tex é LaTeX, o resto é Markdown. */
+/** Linguagem do editor para um arquivo, pela extensão. */
 export function modeForFileName(nameOrPath: string): DesktopMode {
-  return fileExtension(nameOrPath) === 'tex' ? 'latex' : 'markdown';
+  return languageForFileName(nameOrPath).id;
 }
 
 /** Nome do arquivo a partir de um caminho Windows ou POSIX. */
@@ -67,15 +71,21 @@ export function baseName(path: string): string {
 
 const OPEN_FILTERS = [
   {
-    name: 'Documentos Markdown, LaTeX e texto',
+    name: 'Documentos e código',
     extensions: [...SUPPORTED_EXTENSIONS],
   },
+  ...LANGUAGES.map((language) => ({
+    name: language.label,
+    extensions: [...language.extensions],
+  })),
 ];
 
 function saveFilters(mode: DesktopMode) {
-  return mode === 'markdown'
-    ? [{ name: 'Documento Markdown', extensions: ['md', 'markdown', 'txt'] }]
-    : [{ name: 'Documento LaTeX', extensions: ['tex', 'txt'] }];
+  const language = languageById(mode);
+  return [
+    { name: language.label, extensions: [...language.extensions] },
+    { name: 'Todos os arquivos suportados', extensions: [...SUPPORTED_EXTENSIONS] },
+  ];
 }
 
 /** Lê um documento do disco pelo caminho (associação, arrastar, etc.). */

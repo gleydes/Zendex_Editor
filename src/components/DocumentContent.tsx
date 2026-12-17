@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
+  hasCodeFence,
   hasMath,
   renderDocument,
+  type CodeHighlighter,
   type DocumentMode,
   type KatexLike,
 } from '../lib/renderDocument';
@@ -22,6 +24,8 @@ interface DocumentContentProps {
   mode: DocumentMode;
   content: string;
   className?: string;
+  scrollRef?: RefObject<HTMLDivElement | null>;
+  onScrollRatio?: (ratio: number) => void;
 }
 
 // Cache do módulo entre instâncias (preview e área de impressão).
@@ -35,9 +39,30 @@ function loadKatex(): Promise<KatexLike> {
   return katexPromise;
 }
 
-export function DocumentContent({ mode, content, className }: DocumentContentProps) {
-  const ref = useRef<HTMLDivElement>(null);
+// Highlight de blocos de código: conjunto "common" do highlight.js,
+// também sob demanda e só quando há bloco cercado no Markdown.
+let highlighterPromise: Promise<CodeHighlighter> | null = null;
+
+function loadHighlighter(): Promise<CodeHighlighter> {
+  highlighterPromise ??= import('highlight.js/lib/common').then(
+    (module) => module.default as unknown as CodeHighlighter,
+  );
+  return highlighterPromise;
+}
+
+export function DocumentContent({
+  mode,
+  content,
+  className,
+  scrollRef,
+  onScrollRatio,
+}: DocumentContentProps) {
+  const innerRef = useRef<HTMLDivElement>(null);
+  const ref = scrollRef ?? innerRef;
   const [katex, setKatex] = useState<KatexLike | null>(null);
+  const [highlighter, setHighlighter] = useState<CodeHighlighter | null>(
+    null,
+  );
 
   const needsKatex = hasMath(mode, content);
 
@@ -57,9 +82,26 @@ export function DocumentContent({ mode, content, className }: DocumentContentPro
     };
   }, [needsKatex, katex]);
 
+  const needsHighlighter = mode === 'markdown' && hasCodeFence(content);
+
+  useEffect(() => {
+    if (!needsHighlighter || highlighter) return;
+    let cancelled = false;
+    loadHighlighter()
+      .then((loaded) => {
+        if (!cancelled) setHighlighter(loaded);
+      })
+      .catch(() => {
+        highlighterPromise = null;
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsHighlighter, highlighter]);
+
   const html = useMemo(
-    () => renderDocument(mode, content, katex),
-    [mode, content, katex],
+    () => renderDocument(mode, content, katex, highlighter),
+    [mode, content, katex, highlighter],
   );
 
   // Imagens que falham ao carregar (ex.: ![img](/capa.png) sem o arquivo)
@@ -86,12 +128,18 @@ export function DocumentContent({ mode, content, className }: DocumentContentPro
       else img.addEventListener('error', onError);
     });
     return () => imgs.forEach((img) => img.removeEventListener('error', onError));
-  }, [html]);
+  }, [html, ref]);
 
   return (
     <div
       ref={ref}
       className={className}
+      onScroll={(event) => {
+        if (!onScrollRatio) return;
+        const el = event.currentTarget;
+        const max = el.scrollHeight - el.clientHeight;
+        onScrollRatio(max > 0 ? el.scrollTop / max : 0);
+      }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

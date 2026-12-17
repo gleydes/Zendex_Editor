@@ -2,8 +2,8 @@
     "$schema": "https://schema.tauri.app/config/2",
     "app": {
         "security": {
-            "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https: http:; connect-src 'self' ipc: http://ipc.localhost https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'",
-            "devCsp": "default-src 'self' http://localhost:3000; script-src 'self' 'unsafe-inline' 'unsafe-eval' http://localhost:3000; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https: http:; connect-src 'self' ipc: http://ipc.localhost http://localhost:3000 ws://localhost:3000 https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'"
+            "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https: http:; connect-src 'self' ipc: http://ipc.localhost https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'",
+            "devCsp": "default-src 'self' http://localhost:3000; script-src 'self' 'unsafe-inline' 'unsafe-eval' http://localhost:3000; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https: http:; connect-src 'self' ipc: http://ipc.localhost http://localhost:3000 ws://localhost:3000 https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'"
         },
         "windows": [
             {
@@ -32,31 +32,91 @@
         "category": "Productivity",
         "fileAssociations": [
             {
+                "name": "Documento Markdown",
                 "description": "Documento Markdown do ZendeX Editor",
                 "ext": [
                     "md",
-                    "markdown"
+                    "markdown",
+                    "mdx"
                 ],
                 "mimeType": "text/markdown",
-                "name": "Documento Markdown",
                 "role": "Editor"
             },
             {
+                "name": "Documento LaTeX",
                 "description": "Documento LaTeX do ZendeX Editor",
                 "ext": [
-                    "tex"
+                    "tex",
+                    "latex",
+                    "sty",
+                    "cls",
+                    "bib"
                 ],
                 "mimeType": "text/x-tex",
-                "name": "Documento LaTeX",
                 "role": "Editor"
             },
             {
-                "description": "Documento de texto do ZendeX Editor",
+                "name": "Documento HTML",
+                "description": "Documento HTML do ZendeX Editor",
                 "ext": [
-                    "txt"
+                    "html",
+                    "htm"
+                ],
+                "mimeType": "text/html",
+                "role": "Editor"
+            },
+            {
+                "name": "Código-fonte",
+                "description": "Arquivo de código do ZendeX Editor",
+                "ext": [
+                    "css",
+                    "scss",
+                    "less",
+                    "js",
+                    "mjs",
+                    "cjs",
+                    "jsx",
+                    "ts",
+                    "mts",
+                    "cts",
+                    "tsx",
+                    "py",
+                    "pyw",
+                    "pyi",
+                    "c",
+                    "h",
+                    "cpp",
+                    "cxx",
+                    "cc",
+                    "c++",
+                    "hpp",
+                    "hh",
+                    "hxx",
+                    "cs",
+                    "csx",
+                    "java",
+                    "rs",
+                    "json",
+                    "jsonc",
+                    "xml",
+                    "svg",
+                    "xhtml",
+                    "sql",
+                    "php",
+                    "go"
                 ],
                 "mimeType": "text/plain",
+                "role": "Editor"
+            },
+            {
                 "name": "Documento de texto",
+                "description": "Documento de texto do ZendeX Editor",
+                "ext": [
+                    "txt",
+                    "text",
+                    "log"
+                ],
+                "mimeType": "text/plain",
                 "role": "Editor"
             }
         ],
@@ -67,9 +127,9 @@
             "icons/icon.icns",
             "icons/icon.ico"
         ],
-        "longDescription": "ZendeX Editor \u2014 editor de Markdown e LaTeX com preview em tempo real, PDF limpo com cabe\u00e7alho e rodap\u00e9 personaliz\u00e1veis.",
+        "longDescription": "ZendeX Editor — editor de Markdown, LaTeX, HTML e código (Python, C, C++, C#, Java, Rust e mais), com preview em tempo real e PDF limpo com cabeçalho e rodapé personalizáveis.",
         "publisher": "gleydes",
-        "shortDescription": "Editor de Markdown e LaTeX",
+        "shortDescription": "Editor de Markdown, LaTeX e código",
         "targets": [
             "nsis"
         ],
@@ -93,5 +153,5 @@
     "identifier": "com.gleydes.zendex",
     "mainBinaryName": "ZendeX",
     "productName": "ZendeX",
-    "version": "0.4.0"
+    "version": "0.5.0"
 }
