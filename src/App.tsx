@@ -25,6 +25,18 @@ import {
   type HeaderFooterConfig,
   type HeaderFooterSection,
 } from './lib/headerFooter';
+import {
+  isTauri,
+  modeForFileName,
+  onOpenFileRequest,
+  openNativeDocument,
+  readNativeDocument,
+  saveNativeDocumentAs,
+  setNativeWindowTitle,
+  takePendingFile,
+  writeNativeDocument,
+  type NativeDocument,
+} from './lib/desktop';
 import { useMarkdown } from './hooks/useMarkdown';
 import { useLatex } from './hooks/useLatex';
 
@@ -142,6 +154,9 @@ function App() {
     useState<BeforeInstallPromptEvent | null>(null);
 
   const fileHandleRef = useRef<FileHandleLike | null>(null);
+  // Desktop (Tauri): caminho do documento aberto no disco, se houver.
+  const desktopPathRef = useRef<string | null>(null);
+  const pendingFileTakenRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Evita marcar como "alterado" quando o conteúdo muda por abrir/novo/fechar.
   const suppressDirtyRef = useRef(false);
@@ -236,6 +251,7 @@ function App() {
   const blankDocument = useCallback(() => {
     replaceContent(editorMode, '');
     fileHandleRef.current = null;
+    desktopPathRef.current = null;
     setFileName(editorMode === 'markdown' ? UNTITLED_MD : UNTITLED_TEX);
     setIsDirty(false);
   }, [editorMode, replaceContent]);
@@ -256,6 +272,21 @@ function App() {
       setEditorMode(mode);
       setFileName(file.name);
       fileHandleRef.current = handle;
+      desktopPathRef.current = null;
+      setIsDirty(false);
+    },
+    [replaceContent],
+  );
+
+  /** Desktop: documento lido do disco pelo caminho nativo. */
+  const loadNativeDocument = useCallback(
+    (doc: NativeDocument) => {
+      const mode = modeForFileName(doc.name);
+      replaceContent(mode, doc.content);
+      setEditorMode(mode);
+      setFileName(doc.name);
+      fileHandleRef.current = null;
+      desktopPathRef.current = doc.path;
       setIsDirty(false);
     },
     [replaceContent],
@@ -263,6 +294,16 @@ function App() {
 
   const handleOpen = useCallback(async () => {
     if (!confirmDiscard()) return;
+    if (isTauri()) {
+      try {
+        const doc = await openNativeDocument();
+        if (doc) loadNativeDocument(doc);
+        return;
+      } catch {
+        window.alert('Não foi possível abrir o arquivo selecionado.');
+        return;
+      }
+    }
     const picker = (window as unknown as PickerWindow).showOpenFilePicker;
     if (picker) {
       try {
@@ -286,7 +327,7 @@ function App() {
       }
     }
     fileInputRef.current?.click();
-  }, [confirmDiscard, loadFile]);
+  }, [confirmDiscard, loadFile, loadNativeDocument]);
 
   const onFileInputChange = useCallback(
     async (e: ChangeEvent<HTMLInputElement>) => {
@@ -307,6 +348,33 @@ function App() {
   );
 
   const handleSave = useCallback(async () => {
+    if (isTauri()) {
+      const path = desktopPathRef.current;
+      if (path) {
+        try {
+          await writeNativeDocument(path, currentContent);
+          setIsDirty(false);
+          return;
+        } catch {
+          // Arquivo movido/sem permissão: pede um novo destino abaixo.
+        }
+      }
+      try {
+        const saved = await saveNativeDocumentAs(
+          ensureExtension(fileName, editorMode),
+          editorMode,
+          currentContent,
+        );
+        if (saved) {
+          desktopPathRef.current = saved.path;
+          setFileName(saved.name);
+          setIsDirty(false);
+        }
+      } catch {
+        window.alert('Não foi possível salvar o arquivo.');
+      }
+      return;
+    }
     const handle = fileHandleRef.current;
     if (handle) {
       try {
@@ -325,6 +393,24 @@ function App() {
 
   const handleSaveAs = useCallback(async () => {
     const suggested = ensureExtension(fileName, editorMode);
+    if (isTauri()) {
+      try {
+        const saved = await saveNativeDocumentAs(
+          suggested,
+          editorMode,
+          currentContent,
+        );
+        if (saved) {
+          desktopPathRef.current = saved.path;
+          fileHandleRef.current = null;
+          setFileName(saved.name);
+          setIsDirty(false);
+        }
+      } catch {
+        window.alert('Não foi possível salvar o arquivo.');
+      }
+      return;
+    }
     const picker = (window as unknown as PickerWindow).showSaveFilePicker;
     if (picker) {
       try {
@@ -355,11 +441,26 @@ function App() {
     const finalName = ensureExtension(name, editorMode);
     downloadFile(finalName, currentContent, editorMode);
     fileHandleRef.current = null;
+    desktopPathRef.current = null;
     setFileName(finalName);
     setIsDirty(false);
   }, [currentContent, editorMode, fileName, writeToHandle]);
 
-  const handleExport = useCallback(() => {
+  const handleExport = useCallback(async () => {
+    if (isTauri()) {
+      // No desktop, exportar é salvar uma cópia pelo diálogo nativo,
+      // sem trocar o documento atual de caminho.
+      try {
+        await saveNativeDocumentAs(
+          ensureExtension(fileName, editorMode),
+          editorMode,
+          currentContent,
+        );
+      } catch {
+        window.alert('Não foi possível exportar o arquivo.');
+      }
+      return;
+    }
     downloadFile(
       ensureExtension(fileName, editorMode),
       currentContent,
@@ -475,6 +576,48 @@ function App() {
     const line = currentContent.substring(0, index).split('\n').length - 1;
     ta.scrollTop = Math.max(0, line * 21 - ta.clientHeight / 2);
   }, [activeTextarea, currentContent, ensureEditorVisible]);
+
+  /* Desktop (Tauri): arquivo da associação/duplo clique, segunda
+     instância e arrastar-e-soltar chegam por aqui. */
+  useEffect(() => {
+    if (!isTauri()) return;
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+
+    const openPath = async (path: string) => {
+      if (!confirmDiscard()) return;
+      try {
+        loadNativeDocument(await readNativeDocument(path));
+      } catch {
+        window.alert('Não foi possível abrir o arquivo selecionado.');
+      }
+    };
+
+    void (async () => {
+      unlisten = await onOpenFileRequest((path) => void openPath(path));
+      if (cancelled) {
+        unlisten();
+        return;
+      }
+      if (!pendingFileTakenRef.current) {
+        pendingFileTakenRef.current = true;
+        const pending = await takePendingFile().catch(() => null);
+        if (pending && !cancelled) await openPath(pending);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [confirmDiscard, loadNativeDocument]);
+
+  /* Título da janela/documento acompanha o arquivo e as alterações */
+  useEffect(() => {
+    const title = `${isDirty ? '● ' : ''}${fileName} — ZendeX Editor`;
+    document.title = title;
+    if (isTauri()) void setNativeWindowTitle(title).catch(() => {});
+  }, [fileName, isDirty]);
 
   /* Atalhos de teclado */
   useEffect(() => {
@@ -856,7 +999,7 @@ function App() {
                   automático no navegador e instalação como aplicativo (PWA)
                   para usar como um programa comum, inclusive offline.
                 </p>
-                <p className="text-xs text-gray-400">Versão 0.3.0</p>
+                <p className="text-xs text-gray-400">Versão 0.4.0</p>
               </div>
             )}
           </div>

@@ -3,3 +3,11 @@ node_modules/
 dist/
 build/
 *.log
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+# Ícones gerados a partir de public/icons/icon.svg (ver docs/desktop.md);
+# binários não entram pelo fluxo de PR atual.
+src-tauri/icons/*
+!src-tauri/icons/.gitkeep

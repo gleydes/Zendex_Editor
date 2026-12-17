@@ -56,7 +56,7 @@ sequência, cada uma entregue como PR para revisão e merge.
 - Revisão de acessibilidade (rótulos nos botões de ícone, foco visível,
   contraste) e do PWA (estratégia de cache com Workbox ou equivalente).
 
-## Desktop — decisão aprovada: migrar de Electron para Tauri
+## Desktop — Tauri implementado (v0.4.0), aguardando primeiro build Windows
 
 Fato registrado: a versão desktop atual é um **executável Electron
 gerado fora deste repositório** (não há Electron nem Tauri no repo) e a
@@ -77,3 +77,11 @@ para **Tauri** depois da Fase 1, reaproveitando este front-end:
 Ordem sugerida: Fase 1 → casca Tauri (validação rápida de startup e
 tamanho) → Fase 2 → Fase 3. A casca pode andar em paralelo à Fase 2,
 desde que o front não mude de forma incompatível no meio do caminho.
+
+Estado: a casca Tauri 2 foi implementada em `src-tauri/` (instalador NSIS
+em pt-BR, portable, associação de extensões, instância única,
+abrir/salvar nativos, arrastar-e-soltar), com a camada
+`src/lib/desktop.ts` no front e o guia completo em `docs/desktop.md` —
+incluindo o conteúdo do workflow de release para adicionar pelo site do
+GitHub. Falta o primeiro build no Windows (local ou pelo workflow) para
+medir tamanho/startup reais e aposentar o Electron de vez.
