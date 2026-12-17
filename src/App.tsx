@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef, type ChangeEvent } from 'react';
+import { lazy, Suspense, useState, useCallback, useEffect, useRef, type ChangeEvent } from 'react';
 import {
   Columns,
   Eye,
@@ -16,7 +16,6 @@ import { LatexPreview } from './components/LatexPreview';
 import { LatexToolbar } from './components/LatexToolbar';
 import { MenuBar, type MenuDef } from './components/MenuBar';
 import { DocumentContent } from './components/DocumentContent';
-import { HeaderFooterModal } from './components/HeaderFooterModal';
 import {
   buildVariables,
   loadHeaderFooter,
@@ -28,7 +27,13 @@ import {
 } from './lib/headerFooter';
 import { useMarkdown } from './hooks/useMarkdown';
 import { useLatex } from './hooks/useLatex';
-import 'katex/dist/katex.min.css';
+
+// Modal de cabeçalho/rodapé sob demanda: fora do bundle inicial.
+const HeaderFooterModal = lazy(() =>
+  import('./components/HeaderFooterModal').then((module) => ({
+    default: module.HeaderFooterModal,
+  })),
+);
 
 type ViewMode = 'split' | 'editor' | 'preview';
 type EditorMode = 'markdown' | 'latex';
@@ -851,7 +856,7 @@ function App() {
                   automático no navegador e instalação como aplicativo (PWA)
                   para usar como um programa comum, inclusive offline.
                 </p>
-                <p className="text-xs text-gray-400">Versão 0.2.0</p>
+                <p className="text-xs text-gray-400">Versão 0.3.0</p>
               </div>
             )}
           </div>
@@ -859,17 +864,19 @@ function App() {
       )}
 
     {modal === 'headerFooter' && (
-      <HeaderFooterModal
-        config={headerFooter}
-        variables={hfVariables}
-        onChange={updateHeaderFooter}
-        onClose={() => setModal(null)}
-        onGeneratePdf={() => {
-          setModal(null);
-          // Espera o modal sair da tela antes de abrir a impressão.
-          setTimeout(handleExportPdf, 50);
-        }}
-      />
+      <Suspense fallback={null}>
+        <HeaderFooterModal
+          config={headerFooter}
+          variables={hfVariables}
+          onChange={updateHeaderFooter}
+          onClose={() => setModal(null)}
+          onGeneratePdf={() => {
+            setModal(null);
+            // Espera o modal sair da tela antes de abrir a impressão.
+            setTimeout(handleExportPdf, 50);
+          }}
+        />
+      </Suspense>
     )}
     </div>
 
