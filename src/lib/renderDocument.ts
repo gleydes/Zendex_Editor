@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
+import { renderLatexDocument } from './latex';
 
 /**
  * Renderização do documento (Markdown ou LaTeX) para HTML seguro.
@@ -67,6 +68,34 @@ const ALLOWED_STYLE_PROPERTIES = new Set([
   'border-top-width',
   'color',
   'font-size',
+  // Propriedades que o renderizador LaTeX usa para a página A4 e a
+  // formatação do documento (alinhamento, cores definidas pelo autor,
+  // tabelas). position/z-index/transform continuam fora.
+  'text-align',
+  'font-weight',
+  'font-style',
+  'font-family',
+  'font-variant',
+  'text-decoration',
+  'background-color',
+  'border',
+  'border-top',
+  'border-bottom',
+  'border-left',
+  'border-right',
+  'border-color',
+  'border-width',
+  'border-style',
+  'list-style-type',
+  'page-break-after',
+  'page-break-before',
+  'break-after',
+  'break-before',
+  'text-indent',
+  'letter-spacing',
+  'line-height',
+  'min-height',
+  'display',
 ]);
 
 let hooksInstalled = false;
@@ -124,7 +153,7 @@ export function escapeHtml(text: string): string {
 /* --- Detecção de fórmulas (para carregar o KaTeX sob demanda) ------- */
 
 const LATEX_MATH_ENVIRONMENTS =
-  /\\begin\{(equation\*?|align\*?|gather\*?|pmatrix|bmatrix|cases)\}/;
+  /\\begin\{(equation\*?|align\*?|alignat\*?|flalign\*?|gather\*?|multline\*?|eqnarray\*?|displaymath|pmatrix|bmatrix|vmatrix|Bmatrix|cases|split|aligned)\}|\\\[|\\\(/;
 
 export function hasMath(mode: DocumentMode, content: string): boolean {
   if (mode === 'latex') {
@@ -252,128 +281,17 @@ export function renderMarkdown(
 
 /* --- LaTeX ----------------------------------------------------------- */
 
-// Extract the document body content from a LaTeX document
-function extractDocumentBody(latex: string): string {
-  const beginMatch = latex.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
-  if (beginMatch) {
-    return beginMatch[1].trim();
-  }
-  return latex;
-}
-
-// Extract title, author, date
-function extractMetadata(latex: string) {
-  const title = latex.match(/\\title\{([^}]*)\}/)?.[1] || '';
-  const author = latex.match(/\\author\{([^}]*)\}/)?.[1] || '';
-  const date = latex.match(/\\date\{([^}]*)\}/)?.[1] || '';
-  return { title, author, date };
-}
-
-// Convert LaTeX to HTML-like structure. O texto do usuário entra sem
-// escape nas substituições abaixo; quem garante a segurança é a
-// sanitização (DOMPurify) aplicada no fim de renderLatex.
-function latexToHtml(latex: string, katex: KatexLike | null): string {
-  const body = extractDocumentBody(latex);
-  const metadata = extractMetadata(latex);
-
-  let html = '';
-
-  // Title
-  if (metadata.title && body.includes('\\maketitle')) {
-    html += `<div class="latex-title">`;
-    html += `<h1>${escapeHtml(metadata.title)}</h1>`;
-    if (metadata.author) html += `<p class="latex-author">${escapeHtml(metadata.author)}</p>`;
-    if (metadata.date) {
-      const dateStr = metadata.date === '\\today' ? new Date().toLocaleDateString('pt-BR') : escapeHtml(metadata.date);
-      html += `<p class="latex-date">${dateStr}</p>`;
-    }
-    html += `</div>`;
-  }
-
-  // Process the body
-  let processed = body;
-
-  // Remove \maketitle
-  processed = processed.replace(/\\maketitle/g, '');
-
-  // Sections
-  processed = processed.replace(/\\section\{([^}]*)\}/g, '<h2 class="latex-section">$1</h2>');
-  processed = processed.replace(/\\subsection\{([^}]*)\}/g, '<h3 class="latex-subsection">$1</h3>');
-  processed = processed.replace(/\\subsubsection\{([^}]*)\}/g, '<h4 class="latex-subsubsection">$1</h4>');
-
-  // Bold and italic
-  processed = processed.replace(/\\textbf\{([^}]*)\}/g, '<strong>$1</strong>');
-  processed = processed.replace(/\\textit\{([^}]*)\}/g, '<em>$1</em>');
-  processed = processed.replace(/\\emph\{([^}]*)\}/g, '<em>$1</em>');
-
-  // Text command
-  processed = processed.replace(/\\text\{([^}]*)\}/g, '<span>$1</span>');
-
-  // Display math environments
-  for (const env of ['equation', 'align', 'align*', 'gather'] as const) {
-    const pattern = new RegExp(
-      `\\\\begin\\{${env.replace('*', '\\*')}\\}([\\s\\S]*?)\\\\end\\{${env.replace('*', '\\*')}\\}`,
-      'g',
-    );
-    processed = processed.replace(pattern, (_, math: string) => {
-      return `<div class="latex-display-math">${renderFormula(katex, math, true)}</div>`;
-    });
-  }
-
-  // Matrix/cases environments (inline)
-  for (const env of ['pmatrix', 'bmatrix', 'cases'] as const) {
-    const pattern = new RegExp(
-      `\\\\begin\\{${env}\\}([\\s\\S]*?)\\\\end\\{${env}\\}`,
-      'g',
-    );
-    processed = processed.replace(pattern, (_, math: string) => {
-      return renderFormula(katex, `\\begin{${env}}${math}\\end{${env}}`, false);
-    });
-  }
-
-  // Display math $$...$$ (antes do inline, para não casar pela metade)
-  processed = processed.replace(/\$\$([\s\S]*?)\$\$/g, (_, math: string) => {
-    return `<div class="latex-display-math">${renderFormula(katex, math, true)}</div>`;
-  });
-
-  // Inline math $...$
-  processed = processed.replace(/\$([^$]+)\$/g, (_, math: string) => {
-    return renderFormula(katex, math, false);
-  });
-
-  // \LaTeX{} command
-  processed = processed.replace(/\\LaTeX\{\}/g, '<span class="latex-cmd">LaTeX</span>');
-  processed = processed.replace(/\\TeX\{\}/g, '<span class="latex-cmd">TeX</span>');
-
-  // Itemize and enumerate
-  processed = processed.replace(/\\begin\{itemize\}([\s\S]*?)\\end\{itemize\}/g, (_, content: string) => {
-    const items = content.split('\\item').filter((i: string) => i.trim());
-    return '<ul class="latex-list">' + items.map((i: string) => `<li>${i.trim()}</li>`).join('') + '</ul>';
-  });
-
-  processed = processed.replace(/\\begin\{enumerate\}([\s\S]*?)\\end\{enumerate\}/g, (_, content: string) => {
-    const items = content.split('\\item').filter((i: string) => i.trim());
-    return '<ol class="latex-list">' + items.map((i: string) => `<li>${i.trim()}</li>`).join('') + '</ol>';
-  });
-
-  // Convert remaining paragraphs
-  const paragraphs = processed.split(/\n\n+/);
-  html += paragraphs
-    .map((p) => {
-      const trimmed = p.trim();
-      if (!trimmed) return '';
-      if (trimmed.startsWith('<h') || trimmed.startsWith('<div') || trimmed.startsWith('<ul') || trimmed.startsWith('<ol')) {
-        return trimmed;
-      }
-      return `<p>${trimmed.replace(/\n/g, ' ')}</p>`;
-    })
-    .join('\n');
-
-  return html;
-}
-
+/**
+ * Preview LaTeX estilo Overleaf: o parser de documento acadêmico em
+ * latex.ts gera páginas A4 (margens do geometry, capa como página
+ * própria, numeração) e aqui o HTML passa pela sanitização.
+ */
 export function renderLatex(content: string, katex: KatexLike | null): string {
-  return sanitizeHtml(latexToHtml(content, katex));
+  return sanitizeHtml(
+    renderLatexDocument(content, (math, displayMode) =>
+      renderFormula(katex, math, displayMode),
+    ),
+  );
 }
 
 export function renderDocument(

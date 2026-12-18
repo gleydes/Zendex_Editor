@@ -46,8 +46,11 @@ describe('sanitização (XSS)', () => {
       ].join('\n'),
       katexLike,
     );
-    expect(html).not.toContain('onerror');
+    // O payload aparece só como texto escapado, nunca como tag/atributo.
+    expect(html).not.toContain('<img');
+    expect(html).not.toMatch(/<img[^>]*onerror\s*=/);
     expect(html).not.toContain('<script');
+    expect(html).toContain('&lt;img');
     expect(html).toContain('latex-section');
   });
 

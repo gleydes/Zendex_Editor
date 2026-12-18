@@ -105,3 +105,29 @@ abrir/salvar nativos, arrastar-e-soltar), com a camada
 O primeiro build Windows local foi feito e o usuário confirmou que roda
 muito mais rápido que o Electron. Na Fase 2 a associação passou a cobrir
 também as extensões de código.
+
+## Correção — Preview LaTeX de documento (v0.6.2)
+
+O conversor LaTeX por regex só cobria fragmentos: um `.tex` acadêmico
+completo (capa `titlepage`, cores próprias, tabela de requisitos)
+aparecia com comandos crus no preview. Entrou um **parser de documento
+com pilha de grupos/ambientes** (`src/lib/latex.ts`) e o preview passou
+a ser **estilo Overleaf**: folhas A4 sobre fundo neutro, margens fiéis
+ao `geometry`, serifada com justificação/hifenização pt-BR e recuo de
+parágrafo, capa como página própria, quebras visíveis entre folhas,
+numeração de página e zoom escalando a folha inteira. Cobre
+`\definecolor`/`\newcommand`, tamanhos/cores, seções numeradas,
+sumário gerado, listas, `tabular`/`longtable` com `\rowcolor`,
+figuras/tabelas com legenda, equações numeradas via KaTeX, referências,
+citações/bibliografia e notas de rodapé — consistente no preview, no
+PDF e no HTML exportado.
+
+Limites honestos: não é um compilador TeX — TikZ vira aviso, pacotes
+exóticos degradam para o conteúdo do argumento, floats não flutuam
+para o topo da página e a paginação segue as quebras explícitas do
+documento (não quebra folhas automaticamente por altura do texto).
+**Motor TeX real em WASM** (SwiftLaTeX/BusyTeX) daria fidelidade total,
+mas custa dezenas de MB de download/cache e segundos de inicialização
+do motor — incompatível hoje com a abertura rápida (PWA/desktop leve);
+fica registrado como fase futura opcional, idealmente sob demanda e
+só para documentos LaTeX.

@@ -1589,7 +1589,7 @@ function App() {
                   Ctrl+roda, imagens embutidas, exportar HTML e PDF, PWA
                   instalável e versão desktop Tauri.
                 </p>
-                <p className="text-xs text-gray-400">Versão 0.6.1</p>
+                <p className="text-xs text-gray-400">Versão 0.6.2</p>
               </div>
             )}
           </div>
