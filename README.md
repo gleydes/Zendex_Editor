@@ -43,8 +43,12 @@ portable leves — ver [`docs/desktop.md`](docs/desktop.md).
   sumário) no `localStorage`; tudo é restaurado ao recarregar, e o
   autosave das versões anteriores é migrado sem perda.
 - **Zoom com Ctrl+roda do mouse** sobre o editor ou sobre o preview
-  (cada painel com o seu zoom, persistido), além de Ctrl++/Ctrl+-/Ctrl+0
-  e indicador clicável na barra de status.
+  (cada painel com o seu zoom, persistido), de **50% a 800%** do
+  tamanho padrão — pensado para projetar código e documentos em sala.
+  Os passos são multiplicativos (~10% por clique da roda): finos perto
+  de 100% e maiores em zoom alto, chegando aos 800% em cerca de 22
+  cliques. Ctrl++/Ctrl+- seguem a mesma escala, Ctrl+0 volta a 100% e
+  a barra de status mostra o percentual (clique restaura).
 - **Cores conforme a linguagem**: cada linguagem tem cor-assinatura
   própria no highlight e nos detalhes da interface (ponto da aba ativa,
   barra de status, seletor). Trocar de linguagem recolore na hora:

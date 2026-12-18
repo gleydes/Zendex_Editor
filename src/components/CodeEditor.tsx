@@ -52,7 +52,7 @@ interface CodeEditorProps {
   /** Tamanho da fonte do editor (zoom, Fase 3). */
   fontSize?: number;
   /** Ctrl+roda sobre o editor: deltaY do evento wheel. */
-  onZoomWheel?: (deltaY: number) => void;
+  onZoomWheel?: (deltaY: number, deltaMode: number) => void;
   /** Arquivos colados/arrastados (imagem embutida ou abrir documento). */
   onFiles?: (files: File[]) => void;
 }
@@ -294,7 +294,7 @@ export function CodeEditor({
             wheel: (event) => {
               if (!event.ctrlKey && !event.metaKey) return false;
               event.preventDefault();
-              callbacksRef.current.onZoomWheel?.(event.deltaY);
+              callbacksRef.current.onZoomWheel?.(event.deltaY, event.deltaMode);
               return true;
             },
             paste: (event) => {

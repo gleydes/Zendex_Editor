@@ -65,7 +65,7 @@ export function StatusBar({
           <button
             type="button"
             onClick={onResetZoom}
-            title="Zoom do editor (Ctrl+roda); clique para restaurar"
+            title="Zoom do editor (Ctrl+roda, de 50% a 800%); clique para restaurar"
             aria-label={`Zoom do editor ${zoomPercent(editorFontSize)} por cento; clique para restaurar`}
             className="rounded-lg px-2 py-1 text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-cyan-600 dark:text-[#8a8a9e] dark:hover:bg-gray-700"
           >

@@ -196,6 +196,8 @@ body {
 }
 
 .prose img {
+  max-width: 100%;
+  height: auto;
   border-radius: 0.75rem;
   margin: 1.5em 0;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
@@ -814,5 +816,13 @@ textarea {
   .notion-document .latex-cmd {
     font-variant: small-caps;
     font-weight: 600;
+  }
+}
+
+/* Zoom extremo no preview (só na tela; o PDF não é afetado). */
+@media screen {
+  .prose {
+    /* Em zoom extremo palavras longas não estouram o painel. */
+    overflow-wrap: anywhere;
   }
 }

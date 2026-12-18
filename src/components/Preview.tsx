@@ -7,7 +7,7 @@ interface PreviewProps {
   onScrollRatio?: (ratio: number) => void;
   /** Zoom do preview (Ctrl+roda sobre o painel). */
   fontSize?: number;
-  onZoomWheel?: (deltaY: number) => void;
+  onZoomWheel?: (deltaY: number, deltaMode: number) => void;
 }
 
 export function Preview({

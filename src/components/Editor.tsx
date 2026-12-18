@@ -10,7 +10,7 @@ interface EditorProps {
   onScrollRatio?: (ratio: number) => void;
   onCursorChange?: (position: CursorPosition) => void;
   fontSize?: number;
-  onZoomWheel?: (deltaY: number) => void;
+  onZoomWheel?: (deltaY: number, deltaMode: number) => void;
   onFiles?: (files: File[]) => void;
 }
 

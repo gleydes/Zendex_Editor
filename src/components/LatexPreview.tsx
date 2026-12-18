@@ -6,7 +6,7 @@ interface LatexPreviewProps {
   scrollRef?: RefObject<HTMLDivElement | null>;
   onScrollRatio?: (ratio: number) => void;
   fontSize?: number;
-  onZoomWheel?: (deltaY: number) => void;
+  onZoomWheel?: (deltaY: number, deltaMode: number) => void;
 }
 
 export function LatexPreview({
