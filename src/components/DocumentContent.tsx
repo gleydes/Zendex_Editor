@@ -28,7 +28,7 @@ interface DocumentContentProps {
   onScrollRatio?: (ratio: number) => void;
   /** Zoom do preview em px (Ctrl+roda sobre o painel). */
   fontSize?: number;
-  onZoomWheel?: (deltaY: number) => void;
+  onZoomWheel?: (deltaY: number, deltaMode: number) => void;
 }
 
 // Cache do módulo entre instâncias (preview e área de impressão).
@@ -116,7 +116,7 @@ export function DocumentContent({
     const onWheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      zoomWheelRef.current?.(event.deltaY);
+      zoomWheelRef.current?.(event.deltaY, event.deltaMode);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);

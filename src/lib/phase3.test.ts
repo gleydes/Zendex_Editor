@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FONT_SIZE,
   MAX_FONT_SIZE,
+  MAX_ZOOM_PERCENT,
   MIN_FONT_SIZE,
+  MIN_ZOOM_PERCENT,
   clampFontSize,
   fontSizeFromWheel,
+  sanitizeFontSize,
+  stepFontSize,
   zoomPercent,
 } from './zoom';
 import { languageAccent, languagePalette } from './languageColors';
@@ -35,19 +39,64 @@ import { sanitizeHtml } from './renderDocument';
 import { defaultDocumentState } from './documentState';
 
 describe('zoom', () => {
-  it('respeita os limites e o padrão', () => {
-    expect(clampFontSize(4)).toBe(MIN_FONT_SIZE);
-    expect(clampFontSize(99)).toBe(MAX_FONT_SIZE);
-    expect(clampFontSize(Number.NaN)).toBe(DEFAULT_FONT_SIZE);
+  it('faixa de 50% a 800% do padrão (7px a 112px)', () => {
+    expect(MIN_FONT_SIZE).toBe(7);
+    expect(MAX_FONT_SIZE).toBe(112);
+    expect(zoomPercent(MIN_FONT_SIZE)).toBe(MIN_ZOOM_PERCENT);
+    expect(zoomPercent(MAX_FONT_SIZE)).toBe(MAX_ZOOM_PERCENT);
     expect(zoomPercent(DEFAULT_FONT_SIZE)).toBe(100);
+    expect(clampFontSize(4)).toBe(MIN_FONT_SIZE);
+    expect(clampFontSize(999)).toBe(MAX_FONT_SIZE);
+    expect(clampFontSize(Number.NaN)).toBe(DEFAULT_FONT_SIZE);
   });
 
-  it('Ctrl+roda para cima aumenta, para baixo diminui', () => {
+  it('Ctrl+roda para cima aumenta, para baixo diminui, sem passar dos limites', () => {
     expect(fontSizeFromWheel(14, -100)).toBeGreaterThan(14);
     expect(fontSizeFromWheel(14, 100)).toBeLessThan(14);
     expect(fontSizeFromWheel(MAX_FONT_SIZE, -100)).toBe(MAX_FONT_SIZE);
     expect(fontSizeFromWheel(MIN_FONT_SIZE, 100)).toBe(MIN_FONT_SIZE);
     expect(fontSizeFromWheel(14, 0)).toBe(14);
+  });
+
+  it('passos multiplicativos: finos perto de 100%, grandes em zoom alto', () => {
+    // Um clique de roda (~100px) ≈ +10%: 14px → 15,4px.
+    expect(fontSizeFromWheel(14, -100)).toBeCloseTo(15.4, 1);
+    // Em 400% (56px) o mesmo clique anda ~5,6px.
+    expect(fontSizeFromWheel(56, -100)).toBeCloseTo(61.6, 1);
+    // Eventos pequenos de trackpad acumulam em vez de travar no arredondamento.
+    expect(fontSizeFromWheel(14, -10)).toBeGreaterThan(14);
+    // deltaMode em linhas (Firefox): 3 linhas ≈ um clique.
+    expect(fontSizeFromWheel(14, -3, 1)).toBeCloseTo(15.4, 0);
+    // Giro rápido é limitado a 3 cliques por evento.
+    expect(fontSizeFromWheel(14, -5000)).toBeLessThan(14 * 1.1 ** 3 + 0.01);
+  });
+
+  it('chega aos 800% em cerca de 22 cliques e volta ao padrão descendo', () => {
+    let size = DEFAULT_FONT_SIZE;
+    let clicks = 0;
+    while (size < MAX_FONT_SIZE && clicks < 60) {
+      size = fontSizeFromWheel(size, -100);
+      clicks += 1;
+    }
+    expect(size).toBe(MAX_FONT_SIZE);
+    expect(clicks).toBeLessThanOrEqual(24);
+    for (let i = 0; i < clicks; i += 1) size = fontSizeFromWheel(size, 100);
+    expect(size).toBeCloseTo(DEFAULT_FONT_SIZE, 0);
+  });
+
+  it('Ctrl++/Ctrl+- seguem a mesma escala multiplicativa', () => {
+    expect(stepFontSize(14, 1)).toBeCloseTo(15.4, 1);
+    expect(stepFontSize(14, -1)).toBeCloseTo(12.73, 1);
+    expect(stepFontSize(MAX_FONT_SIZE, 1)).toBe(MAX_FONT_SIZE);
+    expect(stepFontSize(MIN_FONT_SIZE, -1)).toBe(MIN_FONT_SIZE);
+  });
+
+  it('preferência persistida fora da faixa é limitada (clamp)', () => {
+    expect(sanitizeFontSize(28)).toBe(28); // zoom antigo continua válido
+    expect(sanitizeFontSize(500)).toBe(MAX_FONT_SIZE);
+    expect(sanitizeFontSize(2)).toBe(MIN_FONT_SIZE);
+    expect(sanitizeFontSize('grande')).toBe(DEFAULT_FONT_SIZE);
+    expect(sanitizeFontSize(undefined)).toBe(DEFAULT_FONT_SIZE);
   });
 });
 

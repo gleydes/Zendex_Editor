@@ -82,9 +82,9 @@ import {
 import { createTabStore } from './lib/tabStore';
 import {
   DEFAULT_FONT_SIZE,
-  clampFontSize,
   fontSizeFromWheel,
   sanitizeFontSize,
+  stepFontSize,
 } from './lib/zoom';
 import { documentOutline, type OutlineItem } from './lib/outline';
 import type { DocumentTemplate } from './lib/templates';
@@ -811,11 +811,11 @@ function App() {
   }, [fileName, isDocument]);
 
   /* --- Zoom (Ctrl+roda, Ctrl++/Ctrl+-/Ctrl+0) ---------------------- */
-  const zoomEditorByWheel = useCallback((deltaY: number) => {
-    setEditorFontSize((size) => fontSizeFromWheel(size, deltaY));
+  const zoomEditorByWheel = useCallback((deltaY: number, deltaMode: number) => {
+    setEditorFontSize((size) => fontSizeFromWheel(size, deltaY, deltaMode));
   }, []);
-  const zoomPreviewByWheel = useCallback((deltaY: number) => {
-    setPreviewFontSize((size) => fontSizeFromWheel(size, deltaY));
+  const zoomPreviewByWheel = useCallback((deltaY: number, deltaMode: number) => {
+    setPreviewFontSize((size) => fontSizeFromWheel(size, deltaY, deltaMode));
   }, []);
 
   /* --- Sumário ------------------------------------------------------ */
@@ -980,10 +980,10 @@ function App() {
         setPreviewFontSize(DEFAULT_FONT_SIZE);
       } else if (key === '+' || key === '=') {
         e.preventDefault();
-        setEditorFontSize((size) => clampFontSize(size + 1));
+        setEditorFontSize((size) => stepFontSize(size, 1));
       } else if (key === '-') {
         e.preventDefault();
-        setEditorFontSize((size) => clampFontSize(size - 1));
+        setEditorFontSize((size) => stepFontSize(size, -1));
       } else if (key === 's' && e.shiftKey) {
         e.preventDefault();
         void handleSaveAs();
@@ -1134,14 +1134,14 @@ function App() {
         },
         { separator: true },
         {
-          label: 'Aumentar zoom',
+          label: 'Aumentar zoom (até 800%)',
           shortcut: 'Ctrl++',
-          onSelect: () => setEditorFontSize((size) => clampFontSize(size + 1)),
+          onSelect: () => setEditorFontSize((size) => stepFontSize(size, 1)),
         },
         {
           label: 'Diminuir zoom',
           shortcut: 'Ctrl+-',
-          onSelect: () => setEditorFontSize((size) => clampFontSize(size - 1)),
+          onSelect: () => setEditorFontSize((size) => stepFontSize(size, -1)),
         },
         {
           label: 'Zoom padrão',
@@ -1554,7 +1554,7 @@ function App() {
                   ['Ctrl+P', 'Gerar PDF (Markdown/LaTeX)'],
                   ['Ctrl+Tab / Ctrl+Shift+Tab', 'Próxima / anterior aba'],
                   ['Ctrl+W', 'Fechar aba (desktop/PWA)'],
-                  ['Ctrl+roda do mouse', 'Zoom do editor ou do preview'],
+                  ['Ctrl+roda do mouse', 'Zoom do editor ou do preview (50% a 800%)'],
                   ['Ctrl++ / Ctrl+- / Ctrl+0', 'Zoom do editor'],
                   ['Ctrl+F', 'Buscar no editor'],
                   ['Ctrl+H', 'Buscar e substituir'],
@@ -1589,7 +1589,7 @@ function App() {
                   Ctrl+roda, imagens embutidas, exportar HTML e PDF, PWA
                   instalável e versão desktop Tauri.
                 </p>
-                <p className="text-xs text-gray-400">Versão 0.6.0</p>
+                <p className="text-xs text-gray-400">Versão 0.6.1</p>
               </div>
             )}
           </div>
