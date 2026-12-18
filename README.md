@@ -66,8 +66,23 @@ portable leves — ver [`docs/desktop.md`](docs/desktop.md).
   | C++ | azul `#00599c` | Texto | cinza `#8a8a9e` |
 - **Preview em tempo real**: Markdown com GitHub Flavored Markdown, fórmulas
   KaTeX, highlight nos blocos de código e **rolagem sincronizada** com o
-  editor; LaTeX renderizado; HTML em iframe isolado, sem executar scripts
-  do arquivo aberto. Arquivos de código abrem só no editor.
+  editor; HTML em iframe isolado, sem executar scripts do arquivo aberto.
+  Arquivos de código abrem só no editor.
+- **LaTeX estilo Overleaf**: documento `.tex` completo aparece como
+  **folhas A4 sobre fundo neutro**, com as margens do `geometry` (ex.
+  `margin=2.5cm`), tipografia serifada, texto justificado com
+  hifenização pt-BR, recuo de parágrafo, **capa (`titlepage`) como
+  página própria**, quebras de página entre folhas com sombra e
+  numeração de página. O renderizador próprio cobre preâmbulo com
+  `\definecolor`/`\newcommand`, cores e tamanhos de fonte, seções
+  numeradas, `\tableofcontents`, listas, tabelas
+  `tabular`/`longtable` com `\rowcolor` e booktabs, figuras com
+  legenda, equações numeradas (KaTeX), referências cruzadas, citações,
+  bibliografia e notas de rodapé. O zoom do preview escala a folha
+  inteira, como no Overleaf. Não é um compilador TeX completo: TikZ e
+  pacotes exóticos degradam com aviso elegante em vez de vazar comandos
+  crus; um motor TeX real em WASM (SwiftLaTeX/BusyTeX) é candidato a
+  fase futura, pesado demais para a abertura atual do app.
 - **Gerar PDF limpo, estilo Notion** (Arquivo → Gerar PDF... ou Ctrl+P):
   o PDF traz só o documento renderizado — sem menu, editor ou tema escuro —,
   em página A4 com margens confortáveis, tipografia limpa e texto
@@ -227,6 +242,7 @@ src/
     editorCommands.ts     # transações da toolbar/menu sobre o CodeMirror
     headerFooter.ts       # configuração e variáveis do cabeçalho/rodapé
     renderDocument.ts     # Markdown/LaTeX -> HTML sanitizado (DOMPurify)
+  latex.ts              # parser LaTeX de documento -> páginas A4
     desktop.ts            # camada Tauri: abrir/salvar nativos (web intacta)
 src-tauri/                  # casca desktop Tauri 2 (Rust, NSIS, portable)
 public/
